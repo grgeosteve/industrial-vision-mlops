@@ -33,4 +33,4 @@ jobs:
         run: mypy src/ tests/
 
       - name: Unit tests
-        run: pytest tests/unit/
+        run: pytest tests/unit/ --cov=src --cov-branch --cov-fail-under=90 --cov-report=term-missing
