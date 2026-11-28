@@ -58,6 +58,7 @@ module = [
     "yaml.*",
     "tqdm.*",
     "mlflow.*",
-    "dagshub.*"
+    "dagshub.*",
+    "ultralytics.*",
 ]
 ignore_missing_imports = true

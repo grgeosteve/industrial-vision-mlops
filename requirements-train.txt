@@ -1,0 +1,8 @@
+-r requirements-base.txt
+
+--extra-index-url https://download.pytorch.org/whl/cu126
+
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
+ultralytics==8.4.191
+onnx==1.23.2
