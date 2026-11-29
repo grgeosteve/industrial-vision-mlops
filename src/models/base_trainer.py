@@ -4,11 +4,14 @@ Concrete trainer classes must subclass BaseModelTrainer and implement the train 
 """
 
 from abc import ABC, abstractmethod
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+EpochCallback: TypeAlias = Callable[[int, dict[str, float]], None]
 
 class TrainConfigModel(BaseModel):
     """Validates the training configuration."""
@@ -59,10 +62,15 @@ class BaseModelTrainer(ABC):
         self.dataset_dir = dataset_dir
 
     @abstractmethod
-    def train(self) -> TrainingResult:
+    def train(self, on_epoch_end: EpochCallback | None = None) -> TrainingResult:
         """Trains the model and returns its saved checkpoint and metrics.
+
+        Args:
+            on_epoch_end (EpochCallback | None): Optional callback invoked at the end of
+                each epoch with the epoch index and that epoch's metric mapping.
 
         Returns:
             TrainingResult: Saved checkpoint path and validation metrics.
         """
         pass
+

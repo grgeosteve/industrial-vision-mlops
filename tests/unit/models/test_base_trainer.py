@@ -5,7 +5,7 @@ from typing import Any, TypeAlias
 import pytest
 from pydantic import ValidationError
 
-from src.models.base_trainer import BaseModelTrainer, TrainConfigModel, TrainingResult
+from src.models.base_trainer import BaseModelTrainer, EpochCallback, TrainConfigModel, TrainingResult
 
 Mutate: TypeAlias = Callable[[dict[str, Any]], Any]
 
@@ -31,10 +31,10 @@ def valid_train_config() -> dict[str, Any]:
 class _StubTrainer(BaseModelTrainer):
     """Minimal concrete trainer returning a fixed TrainingResult."""
 
-    def train(self) -> TrainingResult:
+    def train(self, on_epoch_end: EpochCallback | None = None) -> TrainingResult:
         return TrainingResult(
             checkpoint_path=self.dataset_dir / "best.pt",
-            metrics={"metrics/mAP50(B)": MAP50},
+            metrics={"metrics/mAP50": MAP50},
         )
 
 
@@ -118,7 +118,7 @@ def test_train_config_rejects_invalid_fields(mutate: Mutate) -> None:
 # --------------------------------------------------------------------------- #
 def test_training_result_stores_checkpoint_and_metrics(tmp_path: Path) -> None:
     checkpoint = tmp_path / "best.pt"
-    metrics = {"metrics/mAP50(B)": MAP50}
+    metrics = {"metrics/mAP50": MAP50}
 
     result = TrainingResult(checkpoint_path=checkpoint, metrics=metrics)
 
@@ -142,4 +142,4 @@ def test_concrete_trainer_binds_inputs_and_returns_result(tmp_path: Path) -> Non
 
     result = trainer.train()
     assert result.checkpoint_path == tmp_path / "best.pt"
-    assert result.metrics == {"metrics/mAP50(B)": MAP50}
+    assert result.metrics == {"metrics/mAP50": MAP50}
