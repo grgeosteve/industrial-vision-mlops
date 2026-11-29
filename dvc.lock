@@ -24,8 +24,8 @@ stages:
       size: 9360
     - path: src/datatypes.py
       hash: md5
-      md5: d4595f22a9b8e2820ff608e69bbf22c5
-      size: 1640
+      md5: e736978c0a05e5171e23fca1c589fe05
+      size: 1997
     - path: src/handlers
       hash: md5
       md5: af471b5e79c7bbcb2e812bdb9fbf75b9.dir
@@ -33,8 +33,8 @@ stages:
       nfiles: 3
     - path: src/paths.py
       hash: md5
-      md5: e41da209e911b507635208a0294600e5
-      size: 1133
+      md5: 2328572b9afc8ac3ec52259ddb766e93
+      size: 1170
     - path: src/utils
       hash: md5
       md5: 2b529f0f331fcb883611f04de0faccc8.dir

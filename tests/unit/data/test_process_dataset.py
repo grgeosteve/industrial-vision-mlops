@@ -179,7 +179,7 @@ def cli_argv(config_path: Path, *extra: str) -> list[str]:
 def test_project_paths_are_isolated() -> None:
     """Requests no fixture: pipeline_paths is autouse, so isolation must hold regardless."""
     for project_dir in (paths.EXTERNAL_DATA_DIR, paths.RAW_DATA_DIR, paths.PROCESSED_DATA_DIR,
-                        paths.CONFIG_DIR, paths.LOGS_DIR):
+                        paths.CONFIG_DIR, paths.LOGS_DIR, paths.MODELS_DIR):
         assert not project_dir.is_relative_to(paths.PROJECT_ROOT)
 
     validator_log_path = cast(tuple[Path, ...], BaseDatasetValidator.__init__.__defaults__)[0]

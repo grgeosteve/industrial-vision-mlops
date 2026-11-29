@@ -14,6 +14,7 @@ def pipeline_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(paths, "PROCESSED_DATA_DIR", tmp_path / "processed")
     monkeypatch.setattr(paths, "CONFIG_DIR", tmp_path / "configs")
     monkeypatch.setattr(paths, "LOGS_DIR", tmp_path / "logs")
+    monkeypatch.setattr(paths, "MODELS_DIR", tmp_path / "models")
 
     # BaseDatasetValidator binds its default log path at import
     # Patching it needs to replace the default itself
