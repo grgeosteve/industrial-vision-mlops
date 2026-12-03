@@ -140,7 +140,7 @@ class YoloDetectionTrainer(BaseModelTrainer):
     def _build_train_args(self) -> dict[str, Any]:
         """Builds forwarded training arguments and rejects arguments controlled by the trainer."""
         train_args: dict[str, Any] = self.config.model_dump(
-            exclude={"weights", "experiment_name"},
+            exclude={"weights", "experiment_name", "architecture"},
             exclude_none=True,
         )
         reserved = _RESERVED_TRAIN_ARGS.intersection(train_args)

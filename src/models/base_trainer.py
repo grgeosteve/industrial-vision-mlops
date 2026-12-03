@@ -20,16 +20,15 @@ class TrainConfigModel(BaseModel):
     # forwards to the training backend. Unset training arguments fall back to the backend defaults.
     model_config = ConfigDict(extra="allow")
 
+    architecture: str = Field(min_length=1)
     weights: str = Field(min_length=1)
     experiment_name: str = Field(min_length=1)
     epochs: int | None = Field(default=None, gt=0)
-    imgsz: int | None = Field(default=None, gt=0)
     batch: int | None = Field(default=None, gt=0)
     seed: int | None = Field(default=None, ge=0)
     device: str | int | None = None
-    max_det: int | None = Field(default=None, gt=0)
 
-    @field_validator("weights", "experiment_name")
+    @field_validator("weights", "experiment_name", "architecture")
     @classmethod
     def _strip_and_require_non_blank(cls, value: str) -> str:
         stripped = value.strip()

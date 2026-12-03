@@ -186,6 +186,7 @@ def yolo_dataset_dir() -> Path:
 def make_config(**overrides: Any) -> TrainConfigModel:
     """Returns a valid TrainConfigModel with optional overrides."""
     payload: dict[str, Any] = {
+        "architecture": "yolo",
         "weights": "yolo26s.pt",
         "experiment_name": "loco_yolo26s",
         "epochs": EPOCHS,
@@ -235,6 +236,7 @@ def test_train_runs_backend_copies_checkpoint_and_returns_metrics(
     assert call_kwargs["seed"] == SEED
     assert call_kwargs["max_det"] == MAX_DET
     assert call_kwargs["freeze"] == FREEZE
+    assert "architecture" not in call_kwargs
     assert "weights" not in call_kwargs
     assert "experiment_name" not in call_kwargs
     assert "device" not in call_kwargs

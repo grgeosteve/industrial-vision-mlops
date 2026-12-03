@@ -23,6 +23,7 @@ MAP50 = 0.72
 def valid_train_config() -> dict[str, Any]:
     """Returns a minimal valid training configuration payload."""
     return {
+        "architecture": "yolo",
         "weights": "yolo26s.pt",
         "experiment_name": "loco_yolo26s",
     }
@@ -44,14 +45,13 @@ class _StubTrainer(BaseModelTrainer):
 def test_train_config_accepts_minimal_config() -> None:
     cfg = TrainConfigModel.model_validate(valid_train_config())
 
+    assert cfg.architecture == "yolo"
     assert cfg.weights == "yolo26s.pt"
     assert cfg.experiment_name == "loco_yolo26s"
     assert cfg.epochs is None
-    assert cfg.imgsz is None
     assert cfg.batch is None
     assert cfg.seed is None
     assert cfg.device is None
-    assert cfg.max_det is None
 
 
 @pytest.mark.parametrize("device", [pytest.param(GPU_INDEX, id="int-device"), pytest.param("cpu", id="str-device")])
@@ -71,19 +71,25 @@ def test_train_config_accepts_full_config_and_extras(device: str | int) -> None:
     cfg = TrainConfigModel.model_validate(payload)
 
     assert cfg.epochs == EPOCHS
-    assert cfg.imgsz == IMGSZ
     assert cfg.batch == BATCH
     assert cfg.seed == ZERO_SEED
     assert cfg.device == device
-    assert cfg.max_det == MAX_DET
     dumped = cfg.model_dump()
+    assert dumped["imgsz"] == IMGSZ
+    assert dumped["max_det"] == MAX_DET
     assert dumped["freeze"] == FREEZE
     assert dumped["optimizer"] == "AdamW"
 
 
-def test_train_config_strips_weights_and_experiment_name() -> None:
-    cfg = TrainConfigModel(weights="  yolo26s.pt  ", experiment_name="\tloco_yolo26s\n", seed=SEED)
+def test_train_config_strips_required_string_fields() -> None:
+    cfg = TrainConfigModel(
+        architecture="  yolo  ",
+        weights="  yolo26s.pt  ",
+        experiment_name="\tloco_yolo26s\n",
+        seed=SEED,
+    )
 
+    assert cfg.architecture == "yolo"
     assert cfg.weights == "yolo26s.pt"
     assert cfg.experiment_name == "loco_yolo26s"
 
@@ -91,6 +97,9 @@ def test_train_config_strips_weights_and_experiment_name() -> None:
 @pytest.mark.parametrize(
     "mutate",
     [
+        pytest.param(lambda d: d.pop("architecture"), id="missing-architecture"),
+        pytest.param(lambda d: d.update(architecture=""), id="empty-architecture"),
+        pytest.param(lambda d: d.update(architecture="   "), id="whitespace-architecture"),
         pytest.param(lambda d: d.pop("weights"), id="missing-weights"),
         pytest.param(lambda d: d.update(weights=""), id="empty-weights"),
         pytest.param(lambda d: d.update(weights="   "), id="whitespace-weights"),
@@ -99,10 +108,8 @@ def test_train_config_strips_weights_and_experiment_name() -> None:
         pytest.param(lambda d: d.update(experiment_name="\t \n"), id="whitespace-experiment-name"),
         pytest.param(lambda d: d.update(epochs=0), id="zero-epochs"),
         pytest.param(lambda d: d.update(epochs=-1), id="negative-epochs"),
-        pytest.param(lambda d: d.update(imgsz=0), id="zero-imgsz"),
         pytest.param(lambda d: d.update(batch=0), id="zero-batch"),
         pytest.param(lambda d: d.update(seed=-1), id="negative-seed"),
-        pytest.param(lambda d: d.update(max_det=0), id="zero-max-det"),
     ],
 )
 def test_train_config_rejects_invalid_fields(mutate: Mutate) -> None:
