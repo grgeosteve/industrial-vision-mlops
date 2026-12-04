@@ -1,0 +1,52 @@
+# Training run profiles keyed by dataset name, then profile name.
+# Selected on the CLI via --dataset <dataset> --run <profile> (with optional --weights override).
+loco:
+  smoke:
+    architecture: "yolo"
+    weights: "yolo26n.pt"
+    experiment_name: "loco_smoke"
+    epochs: 1
+    imgsz: 640
+    batch: 16
+    seed: 13
+    max_det: 500
+    optimizer: "AdamW"
+    lr0: 0.001
+    lrf: 0.01
+    mosaic: 0.5
+    cls_pw: 0.0
+
+  stage1_frozen:
+    architecture: "yolo"
+    weights: "yolo26s.pt"
+    experiment_name: "loco_yolo26s"
+    epochs: 30
+    imgsz: 640
+    batch: 32
+    seed: 13
+    max_det: 500
+    freeze: 10
+    optimizer: "AdamW"
+    lr0: 0.001
+    lrf: 0.01
+    cos_lr: true
+    mosaic: 0.5
+    cls_pw: 0.0
+
+  stage2_finetune:
+    # Override with Stage 1 best.pt via --weights on the CLI
+    architecture: "yolo"
+    weights: "yolo26s.pt"
+    experiment_name: "loco_yolo26s"
+    epochs: 120
+    imgsz: 1024
+    batch: 16
+    seed: 13
+    max_det: 500
+    optimizer: "AdamW"
+    lr0: 0.0003
+    lrf: 0.01
+    cos_lr: true
+    patience: 25
+    mosaic: 0.5
+    cls_pw: 0.0
