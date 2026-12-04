@@ -38,6 +38,7 @@ TRAIN_BOX_LOSS = 0.42
 VAL_BOX_LOSS = 0.39
 LR_PG0 = 0.001
 ADJUSTED_MAP50 = 0.88
+WEIGHT_DECAY = 0.0005
 
 
 class _FakeDetMetrics:
@@ -111,6 +112,7 @@ class _FakeUltralyticsTrainer:
         }
     )
     validator: Any = None
+    args: Any = field(default_factory=lambda: types.SimpleNamespace(model="yolo26s.pt", mode="train"))
 
     def label_loss_items(self, loss: Any, prefix: str = "train") -> dict[str, float]:
         return {f"{prefix}/box_loss": float(loss[0])}
@@ -125,8 +127,11 @@ class _FakeYoloModel:
     write_best: bool = True
     metrics: Any = field(default_factory=_FakeDetMetrics)
     trainer_override: Any = ...
+    trainer_args: Any = ...
+    args_after_setup: dict[str, Any] = field(default_factory=dict)
     epoch_trainer: Any = None
     train_error: Exception | None = None
+    post_setup_error: BaseException | None = None
     add_callback_error: Exception | None = None
     callbacks: dict[str, list[Callable[[Any], None]]] = field(default_factory=dict)
     train_calls: list[dict[str, Any]] = field(default_factory=list)
@@ -148,18 +153,32 @@ class _FakeYoloModel:
         if self.train_error is not None:
             raise self.train_error
 
-        if self.write_best:
-            self.best_path.parent.mkdir(parents=True, exist_ok=True)
-            self.best_path.write_bytes(CHECKPOINT_BYTES)
-
         if self.trainer_override is ...:
+            default_args = {"model": "yolo26s.pt", **kwargs, "mode": "train", "save_dir": str(self.save_dir)}
+            resolved_args = types.SimpleNamespace(**default_args) if self.trainer_args is ... else self.trainer_args
             self.trainer = _FakeUltralyticsTrainer(
                 best=self.best_path,
                 save_dir=self.save_dir,
                 validator=_FakeValidator(_FakeDetMetrics()),
+                args=resolved_args,
             )
         else:
             self.trainer = self.trainer_override
+
+        if self.trainer is not None:
+            for callback in self.callbacks.get("on_pretrain_routine_end", []):
+                callback(self.trainer)
+
+        if self.post_setup_error is not None:
+            raise self.post_setup_error
+
+        # Ultralytics changes some arguments during training, such as the batch after an out-of-memory error
+        if self.trainer is not None and self.args_after_setup:
+            vars(self.trainer.args).update(self.args_after_setup)
+
+        if self.write_best:
+            self.best_path.parent.mkdir(parents=True, exist_ok=True)
+            self.best_path.write_bytes(CHECKPOINT_BYTES)
 
         hook_trainer = self.trainer if self.epoch_trainer is None else self.epoch_trainer
         for callback in self.callbacks.get("on_fit_epoch_end", []):
@@ -225,7 +244,7 @@ def test_train_runs_backend_copies_checkpoint_and_returns_metrics(
     result = trainer.train()
 
     assert loaded_weights == ["yolo26s.pt"]
-    assert fake_model.callbacks == {}
+    assert "on_fit_epoch_end" not in fake_model.callbacks
     assert len(fake_model.train_calls) == 1
 
     call_kwargs = fake_model.train_calls[0]
@@ -263,6 +282,221 @@ def test_train_runs_backend_copies_checkpoint_and_returns_metrics(
         "metrics/recall_forklift": CLASS_RECALL,
         "metrics/mAP50_forklift": CLASS_MAP50,
         "metrics/mAP50-95_forklift": CLASS_MAP50_95,
+    }
+
+
+def test_resolved_config_returns_none_before_train(yolo_dataset_dir: Path) -> None:
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
+
+    assert trainer.resolved_config() is None
+
+
+def test_resolved_config_returns_isolated_copy_of_backend_args(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    checkpoint_imgsz = 320
+    trainer_args = types.SimpleNamespace(
+        model="yolo26s.pt",
+        mode="train",
+        data="/tmp/secret/dataset.yaml",
+        project="/tmp/secret/runs",
+        save_dir=str(tmp_path / "runs" / "train"),
+        imgsz=checkpoint_imgsz,
+        epochs=EPOCHS,
+        weight_decay=WEIGHT_DECAY,
+        pretrained=True,
+        classes=[0, 1],
+    )
+    fake_model = make_fake_model(tmp_path, trainer_args=trainer_args)
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: fake_model)
+
+    trainer.train()
+    resolved = trainer.resolved_config()
+
+    assert resolved == {
+        "model": "yolo26s.pt",
+        "mode": "train",
+        "imgsz": checkpoint_imgsz,
+        "epochs": EPOCHS,
+        "weight_decay": WEIGHT_DECAY,
+        "pretrained": True,
+        "classes": [0, 1],
+    }
+    assert resolved is not None
+    resolved["classes"].append(99)
+    second = trainer.resolved_config()
+    assert second is not None
+    assert second["classes"] == [0, 1]
+
+
+@pytest.mark.parametrize(
+    ("raw_url", "expected_url"),
+    [
+        pytest.param(
+            "https://example.com/weights/yolo26s.pt?signature=SYNTHETIC#frag",
+            "https://example.com/weights/yolo26s.pt",
+            id="signed-https",
+        ),
+        pytest.param(
+            "https://user:secret@example.com:8443/weights/yolo26s.pt?token=abc",
+            "https://example.com:8443/weights/yolo26s.pt",
+            id="userinfo-https",
+        ),
+    ],
+)
+def test_resolved_config_strips_credentials_and_query_from_pretrained_urls(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+    raw_url: str,
+    expected_url: str,
+) -> None:
+    fake_model = make_fake_model(
+        tmp_path,
+        trainer_args=types.SimpleNamespace(model="yolo26s.pt", pretrained=raw_url, epochs=EPOCHS),
+    )
+    trainer = YoloDetectionTrainer(
+        make_config(pretrained=raw_url),
+        yolo_dataset_dir,
+        model_factory=lambda _: fake_model,
+    )
+
+    trainer.train()
+
+    assert trainer.resolved_config() == {"model": "yolo26s.pt", "pretrained": expected_url, "epochs": EPOCHS}
+
+
+def test_resolved_config_uses_file_name_for_absolute_checkpoint_outside_repo(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    outside_ckpt = tmp_path / "weights" / "fixture.pt"
+
+    fake_model = make_fake_model(
+        tmp_path,
+        trainer_args=types.SimpleNamespace(model=str(outside_ckpt), epochs=EPOCHS),
+    )
+    trainer = YoloDetectionTrainer(
+        make_config(weights=str(outside_ckpt)),
+        yolo_dataset_dir,
+        model_factory=lambda _: fake_model,
+    )
+
+    trainer.train()
+
+    assert trainer.resolved_config() == {"model": "fixture.pt", "epochs": EPOCHS}
+
+
+def test_resolved_config_uses_relative_path_for_absolute_checkpoint_inside_repo(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    in_project_ckpt = paths.PROJECT_ROOT / "models" / "stage1" / "best.pt"
+
+    fake_model = make_fake_model(
+        tmp_path,
+        trainer_args=types.SimpleNamespace(model=str(in_project_ckpt), epochs=EPOCHS),
+    )
+    trainer = YoloDetectionTrainer(
+        make_config(weights=str(in_project_ckpt)),
+        yolo_dataset_dir,
+        model_factory=lambda _: fake_model,
+    )
+
+    trainer.train()
+
+    assert trainer.resolved_config() == {"model": "models/stage1/best.pt", "epochs": EPOCHS}
+
+
+def test_resolved_config_records_arguments_changed_during_training(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    reduced_batch = BATCH // 2
+    fake_model = make_fake_model(
+        tmp_path,
+        trainer_args=types.SimpleNamespace(model="yolo26s.pt", batch=BATCH, epochs=EPOCHS),
+        args_after_setup={"batch": reduced_batch},
+    )
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: fake_model)
+
+    trainer.train()
+
+    assert trainer.resolved_config() == {"model": "yolo26s.pt", "batch": reduced_batch, "epochs": EPOCHS}
+
+
+def test_train_rejects_missing_backend_args_before_saving_checkpoint(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    fake_model = make_fake_model(tmp_path, trainer_args=None)
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: fake_model)
+
+    with pytest.raises(RuntimeError, match="returned no resolved training arguments"):
+        trainer.train()
+
+    destination = paths.MODELS_DIR / "loco_yolo26s" / "train" / "best.pt"
+    assert not destination.parent.exists()
+    assert trainer.resolved_config() is None
+
+
+def test_resolved_config_clears_previous_snapshot_when_train_fails_before_setup(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+) -> None:
+    first_model = make_fake_model(tmp_path / "run1")
+    second_model = make_fake_model(tmp_path / "run2", train_error=OSError("cuda oom"))
+    models = iter([first_model, second_model])
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: next(models))
+
+    trainer.train()
+    assert trainer.resolved_config() is not None
+
+    with pytest.raises(RuntimeError, match="YOLO training failed"):
+        trainer.train()
+
+    assert trainer.resolved_config() is None
+
+
+@pytest.mark.parametrize(
+    ("interruption", "expected_error"),
+    [
+        pytest.param(OSError("cuda oom"), RuntimeError, id="runtime-failure"),
+        pytest.param(KeyboardInterrupt(), KeyboardInterrupt, id="keyboard-interrupt"),
+    ],
+)
+def test_resolved_config_keeps_current_snapshot_when_train_fails_after_setup(
+    yolo_dataset_dir: Path,
+    tmp_path: Path,
+    interruption: BaseException,
+    expected_error: type[BaseException],
+) -> None:
+    interrupted_imgsz = 320
+    first_model = make_fake_model(
+        tmp_path / "run1",
+        trainer_args=types.SimpleNamespace(model="yolo26s.pt", imgsz=IMGSZ, epochs=EPOCHS),
+    )
+    second_model = make_fake_model(
+        tmp_path / "run2",
+        trainer_args=types.SimpleNamespace(model="yolo26s.pt", imgsz=interrupted_imgsz, epochs=EPOCHS),
+        post_setup_error=interruption,
+    )
+    models = iter([first_model, second_model])
+    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: next(models))
+
+    trainer.train()
+    first_resolved = trainer.resolved_config()
+    assert first_resolved is not None
+    assert first_resolved["imgsz"] == IMGSZ
+
+    with pytest.raises(expected_error):
+        trainer.train()
+
+    interrupted_resolved = trainer.resolved_config()
+    assert interrupted_resolved == {
+        "model": "yolo26s.pt",
+        "imgsz": interrupted_imgsz,
+        "epochs": EPOCHS,
     }
 
 
@@ -472,8 +706,8 @@ def test_train_wraps_callback_registration_error(yolo_dataset_dir: Path, tmp_pat
     fake_model = make_fake_model(tmp_path, add_callback_error=ValueError("bad event"))
     trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir, model_factory=lambda _: fake_model)
 
-    with pytest.raises(RuntimeError, match="Failed to register epoch callback"):
-        trainer.train(on_epoch_end=lambda _epoch, _metrics: None)
+    with pytest.raises(RuntimeError, match="Failed to register training callback"):
+        trainer.train()
 
 
 def test_train_wraps_backend_train_error(yolo_dataset_dir: Path, tmp_path: Path) -> None:
@@ -518,9 +752,26 @@ def test_train_missing_best_checkpoint_raises(yolo_dataset_dir: Path, tmp_path: 
 @pytest.mark.parametrize(
     "bad_trainer",
     [
-        pytest.param(object(), id="missing-attributes"),
-        pytest.param(types.SimpleNamespace(best=None, save_dir=Path("runs/train")), id="none-best"),
-        pytest.param(types.SimpleNamespace(best=Path("best.pt"), save_dir=None), id="none-save-dir"),
+        pytest.param(
+            types.SimpleNamespace(args=types.SimpleNamespace(model="yolo26s.pt")),
+            id="missing-attributes",
+        ),
+        pytest.param(
+            types.SimpleNamespace(
+                best=None,
+                save_dir=Path("runs/train"),
+                args=types.SimpleNamespace(model="yolo26s.pt"),
+            ),
+            id="none-best",
+        ),
+        pytest.param(
+            types.SimpleNamespace(
+                best=Path("best.pt"),
+                save_dir=None,
+                args=types.SimpleNamespace(model="yolo26s.pt"),
+            ),
+            id="none-save-dir",
+        ),
     ],
 )
 def test_train_wraps_invalid_trainer_checkpoint_paths(

@@ -4,6 +4,7 @@ Trains a YOLO detector on a processed YOLO dataset, copies the best checkpoint
 into the models directory, and returns its validation metrics.
 """
 
+import copy
 import importlib
 import logging
 import shutil
@@ -11,6 +12,7 @@ import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
+from urllib.parse import urlparse, urlunparse
 
 import yaml
 from pydantic import ValidationError
@@ -26,6 +28,8 @@ logger = logging.getLogger(__name__)
 _RESERVED_TRAIN_ARGS = frozenset({
     "cfg", "data", "exist_ok", "model", "name", "project", "resume", "save_dir", "trainer",
 })
+# Local-path keys omitted from the sanitised resolved training configuration
+_EXCLUDED_RESOLVED_ARGS = frozenset({"data", "project", "save_dir"})
 
 
 @runtime_checkable
@@ -57,6 +61,27 @@ def _normalise_metric_key(key: str) -> str:
     return key.replace("(B)", "")
 
 
+def _sanitise_arg_value(value: Any) -> Any:
+    """Strips credentials, query, and fragment from a URL and shortens an absolute path.
+
+    An absolute path becomes relative to PROJECT_ROOT, or its file name when outside it. Any other
+    value is returned unchanged.
+    """
+    if not isinstance(value, str):
+        return value
+    if "://" in value:
+        parsed = urlparse(value)
+        netloc = parsed.netloc.rsplit("@", 1)[-1]
+        return urlunparse((parsed.scheme, netloc, parsed.path, "", "", ""))
+    if not Path(value).is_absolute():
+        return value
+    resolved = Path(value).resolve()
+    try:
+        return resolved.relative_to(paths.PROJECT_ROOT.resolve()).as_posix()
+    except ValueError:
+        return resolved.name
+
+
 class YoloDetectionTrainer(BaseModelTrainer):
     """Trains a YOLO detector on a processed dataset."""
 
@@ -76,6 +101,7 @@ class YoloDetectionTrainer(BaseModelTrainer):
         """
         super().__init__(config, dataset_dir)
         self._model_factory = model_factory
+        self._resolved_config: dict[str, Any] | None = None
 
     def train(self, on_epoch_end: EpochCallback | None = None) -> TrainingResult:
         """Trains a detector and returns its saved checkpoint and validation metrics.
@@ -96,10 +122,11 @@ class YoloDetectionTrainer(BaseModelTrainer):
             PermissionError: If the experiment name or checkpoint destination resolves outside MODELS_DIR.
             FileNotFoundError: If dataset.yaml or the produced best checkpoint is missing.
             FileExistsError: If the destination checkpoint file already exists.
-            RuntimeError: If loading the model, registering the epoch callback, or training fails,
-                metrics or checkpoint paths are missing or invalid, or writing the temporary config
-                or destination checkpoint fails.
+            RuntimeError: If loading the model, registering a training callback, or training fails,
+                metrics, resolved arguments, or checkpoint paths are missing or invalid, or writing
+                the temporary config or destination checkpoint fails.
         """
+        self._resolved_config = None
         train_args = self._build_train_args()
         runs_dir = self._resolve_runs_dir()
         dataset_document = self._load_dataset_document()
@@ -115,11 +142,12 @@ class YoloDetectionTrainer(BaseModelTrainer):
             data_config_path = self._write_resolved_dataset_config(dataset_document, Path(tmp_dir))
             model = self._load_model(self.config.weights)
 
-            if on_epoch_end is not None:
-                try:
+            try:
+                model.add_callback("on_pretrain_routine_end", self._make_resolved_config_hook())
+                if on_epoch_end is not None:
                     model.add_callback("on_fit_epoch_end", self._make_epoch_hook(on_epoch_end))
-                except Exception as e:
-                    raise RuntimeError(f"Failed to register epoch callback: {e}") from e
+            except Exception as e:
+                raise RuntimeError(f"Failed to register training callback: {e}") from e
 
             try:
                 metrics = model.train(
@@ -134,8 +162,29 @@ class YoloDetectionTrainer(BaseModelTrainer):
         if trainer is None or not isinstance(metrics, _DetectionMetrics):
             raise RuntimeError("Training returned no detection metrics for the best checkpoint.")
 
+        # Training can change arguments after setup, such as halving the batch after an out-of-memory error
+        self._resolved_config = self._sanitise_resolved_config(getattr(trainer, "args", None))
         checkpoint_path = self._save_best_checkpoint(trainer)
         return TrainingResult(checkpoint_path=checkpoint_path, metrics=self._extract_metrics(metrics))
+
+    def resolved_config(self) -> dict[str, Any] | None:
+        """Returns the sanitised Ultralytics training configuration for the latest run.
+
+        Returns None before train() runs or after a run that fails before backend setup
+        completes. Once setup completes, the snapshot remains available even if training
+        later fails or is interrupted. After training completes, it records any arguments
+        the backend changed during training, such as a reduced batch size. Omits the dataset,
+        project, and save directory paths, strips credentials, query, and fragment from URLs,
+        and records an absolute path relative to PROJECT_ROOT, or as its file name outside it,
+        so no absolute host path is returned.
+
+        Returns:
+            dict[str, Any] | None: Sanitised copy of the resolved Ultralytics training
+                arguments, or None if backend setup has not completed for the latest run.
+        """
+        if self._resolved_config is None:
+            return None
+        return copy.deepcopy(self._resolved_config)
 
     def _build_train_args(self) -> dict[str, Any]:
         """Builds forwarded training arguments and rejects arguments controlled by the trainer."""
@@ -209,6 +258,14 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         logger.info(f"Best checkpoint saved to {checkpoint_path}")
         return checkpoint_path
+
+    def _make_resolved_config_hook(self) -> Callable[[Any], None]:
+        """Creates an on_pretrain_routine_end callback capturing resolved training arguments."""
+
+        def _on_pretrain_routine_end(trainer: Any) -> None:
+            self._resolved_config = self._sanitise_resolved_config(getattr(trainer, "args", None))
+
+        return _on_pretrain_routine_end
 
     def _make_epoch_hook(self, on_epoch_end: EpochCallback) -> Callable[[Any], None]:
         """Creates an on_fit_epoch_end callback forwarding metrics to on_epoch_end."""
@@ -363,4 +420,16 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         results.update(YoloDetectionTrainer._extract_per_class_metrics(metrics))
         return results
+
+    @staticmethod
+    def _sanitise_resolved_config(raw_args: Any) -> dict[str, Any]:
+        """Omits the dataset, project, and save directory paths and sanitises the remaining arguments."""
+        if not hasattr(raw_args, "__dict__"):
+            raise RuntimeError("Training backend returned no resolved training arguments.")
+
+        return {
+            key: _sanitise_arg_value(value)
+            for key, value in vars(raw_args).items()
+            if key not in _EXCLUDED_RESOLVED_ARGS
+        }
 

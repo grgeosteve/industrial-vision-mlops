@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeAlias
+from typing import Any, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -59,6 +59,19 @@ class BaseModelTrainer(ABC):
         """
         self.config = config
         self.dataset_dir = dataset_dir
+
+    def resolved_config(self) -> dict[str, Any] | None:
+        """Returns the resolved training configuration for this trainer.
+
+        Omits unset optional fields by default. Subclasses whose backend resolves
+        arguments during training override this method and may return None before
+        training setup has completed.
+
+        Returns:
+            dict[str, Any] | None: Mapping of resolved training arguments, or None
+                when the backend has not resolved its configuration yet.
+        """
+        return self.config.model_dump(exclude_none=True)
 
     @abstractmethod
     def train(self, on_epoch_end: EpochCallback | None = None) -> TrainingResult:

@@ -150,3 +150,20 @@ def test_concrete_trainer_binds_inputs_and_returns_result(tmp_path: Path) -> Non
     result = trainer.train()
     assert result.checkpoint_path == tmp_path / "best.pt"
     assert result.metrics == {"metrics/mAP50": MAP50}
+
+
+def test_base_trainer_resolved_config_excludes_unset_fields(tmp_path: Path) -> None:
+    payload = {
+        **valid_train_config(),
+        "epochs": EPOCHS,
+        "freeze": FREEZE,
+    }
+    trainer = _StubTrainer(TrainConfigModel.model_validate(payload), tmp_path)
+
+    assert trainer.resolved_config() == {
+        "architecture": "yolo",
+        "weights": "yolo26s.pt",
+        "experiment_name": "loco_yolo26s",
+        "epochs": EPOCHS,
+        "freeze": FREEZE,
+    }
