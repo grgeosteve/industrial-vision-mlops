@@ -89,18 +89,14 @@ class YoloDetectionTrainer(BaseModelTrainer):
         self,
         config: TrainConfigModel,
         dataset_dir: Path,
-        model_factory: Callable[[str], Any] | None = None,
     ) -> None:
-        """Binds the trainer to its configuration, processed dataset, and optional model loader.
+        """Binds the trainer to its configuration and processed dataset.
 
         Args:
             config (TrainConfigModel): Validated training configuration.
             dataset_dir (Path): Directory containing dataset.yaml and the splits.
-            model_factory (Callable[[str], Any] | None): Optional callable returning a YOLO model
-                instance for a weights path or identifier. When None, the default YOLO backend is loaded lazily.
         """
         super().__init__(config, dataset_dir)
-        self._model_factory = model_factory
         self._resolved_config: dict[str, Any] | None = None
 
     def train(self, on_epoch_end: EpochCallback | None = None) -> TrainingResult:
@@ -208,13 +204,7 @@ class YoloDetectionTrainer(BaseModelTrainer):
         return runs_dir
 
     def _load_model(self, weights: str) -> Any:
-        """Instantiates the YOLO model via the injected factory or lazy Ultralytics import."""
-        if self._model_factory is not None:
-            try:
-                return self._model_factory(weights)
-            except Exception as e:
-                raise RuntimeError(f"Failed to load YOLO model '{weights}': {e}") from e
-
+        """Instantiates the YOLO model via lazy Ultralytics import."""
         try:
             ultralytics = importlib.import_module("ultralytics")
         except ImportError as e:
@@ -331,8 +321,6 @@ class YoloDetectionTrainer(BaseModelTrainer):
     def _write_resolved_dataset_config(self, dataset_document: YoloDatasetDocument, output_dir: Path) -> Path:
         """Writes a copy of the dataset configuration with an absolute dataset root.
 
-        Creates output_dir if it does not exist.
-
         Args:
             dataset_document (YoloDatasetDocument): The validated dataset configuration.
             output_dir (Path): Directory that receives the resolved configuration file.
@@ -341,23 +329,15 @@ class YoloDetectionTrainer(BaseModelTrainer):
             Path: The resolved configuration file.
 
         Raises:
-            FileExistsError: If dataset.yaml already exists in output_dir.
-            RuntimeError: If output_dir cannot be created or the configuration file cannot be written.
+            RuntimeError: If the configuration file cannot be written.
         """
         resolved_config = dataset_document.model_dump(exclude_none=True)
         resolved_config["path"] = str(self.dataset_dir.resolve())
-
-        try:
-            output_dir.mkdir(parents=True, exist_ok=True)
-        except OSError as e:
-            raise RuntimeError(f"Failed to create output directory for resolved YOLO dataset config: {e}") from e
 
         resolved_config_path = output_dir / "dataset.yaml"
         try:
             with open(resolved_config_path, "x", encoding="utf-8") as f:
                 yaml.safe_dump(resolved_config, f, default_flow_style=False)
-        except FileExistsError as e:
-            raise FileExistsError(f"Resolved YOLO dataset config already exists: {resolved_config_path}") from e
         except (OSError, yaml.YAMLError) as e:
             resolved_config_path.unlink(missing_ok=True)
             raise RuntimeError(f"Failed to write resolved YOLO dataset config: {e}") from e
