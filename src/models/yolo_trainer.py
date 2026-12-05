@@ -11,7 +11,7 @@ import shutil
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Protocol
 from urllib.parse import urlparse, urlunparse
 
 import yaml
@@ -32,7 +32,6 @@ _RESERVED_TRAIN_ARGS = frozenset({
 _EXCLUDED_RESOLVED_ARGS = frozenset({"data", "project", "save_dir"})
 
 
-@runtime_checkable
 class _DetectionMetrics(Protocol):
     """Structural contract for detection metrics returned by Ultralytics."""
 
@@ -115,12 +114,12 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         Raises:
             ValueError: If the training configuration sets a reserved argument or dataset.yaml is invalid.
-            PermissionError: If the experiment name or checkpoint destination resolves outside MODELS_DIR.
-            FileNotFoundError: If dataset.yaml or the produced best checkpoint is missing.
+            PermissionError: If the experiment name does not resolve under MODELS_DIR/runs,
+                or the checkpoint destination resolves outside MODELS_DIR.
+            FileNotFoundError: If dataset.yaml is missing.
             FileExistsError: If the destination checkpoint file already exists.
             RuntimeError: If loading the model, registering a training callback, or training fails,
-                metrics, resolved arguments, or checkpoint paths are missing or invalid, or writing
-                the temporary config or destination checkpoint fails.
+                or writing the temporary config or destination checkpoint fails.
         """
         self._resolved_config = None
         train_args = self._build_train_args()
@@ -154,12 +153,10 @@ class YoloDetectionTrainer(BaseModelTrainer):
             except Exception as e:
                 raise RuntimeError(f"YOLO training failed: {e}") from e
 
-        trainer = getattr(model, "trainer", None)
-        if trainer is None or not isinstance(metrics, _DetectionMetrics):
-            raise RuntimeError("Training returned no detection metrics for the best checkpoint.")
+        trainer = model.trainer
 
         # Training can change arguments after setup, such as halving the batch after an out-of-memory error
-        self._resolved_config = self._sanitise_resolved_config(getattr(trainer, "args", None))
+        self._resolved_config = self._sanitise_resolved_config(trainer.args)
         checkpoint_path = self._save_best_checkpoint(trainer)
         return TrainingResult(checkpoint_path=checkpoint_path, metrics=self._extract_metrics(metrics))
 
@@ -204,7 +201,10 @@ class YoloDetectionTrainer(BaseModelTrainer):
         return runs_dir
 
     def _load_model(self, weights: str) -> Any:
-        """Instantiates the YOLO model via lazy Ultralytics import."""
+        """Instantiates the YOLO model via lazy Ultralytics import.
+
+        Disables default mlflow logging.
+        """
         try:
             ultralytics = importlib.import_module("ultralytics")
         except ImportError as e:
@@ -219,18 +219,10 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
     def _save_best_checkpoint(self, trainer: Any) -> Path:
         """Copies best.pt from the trainer run directory into MODELS_DIR/<experiment>/<run>/best.pt."""
-        try:
-            best_checkpoint = Path(trainer.best)
-            save_dir = Path(trainer.save_dir)
-        except (AttributeError, TypeError) as e:
-            raise RuntimeError(f"Training backend returned an invalid checkpoint or save path: {e}") from e
-
-        if not best_checkpoint.is_file():
-            raise FileNotFoundError(f"Training produced no best checkpoint: {best_checkpoint}")
+        best_checkpoint = Path(trainer.best)
+        save_dir = Path(trainer.save_dir)
 
         run_name = save_dir.name
-        if not run_name or run_name in {".", ".."}:
-            raise PermissionError(f"Invalid trainer save directory: {save_dir}")
 
         checkpoint_path = paths.MODELS_DIR / self.config.experiment_name / run_name / "best.pt"
         if not file_ops.is_safe_path(paths.MODELS_DIR, checkpoint_path):
@@ -253,7 +245,7 @@ class YoloDetectionTrainer(BaseModelTrainer):
         """Creates an on_pretrain_routine_end callback capturing resolved training arguments."""
 
         def _on_pretrain_routine_end(trainer: Any) -> None:
-            self._resolved_config = self._sanitise_resolved_config(getattr(trainer, "args", None))
+            self._resolved_config = self._sanitise_resolved_config(trainer.args)
 
         return _on_pretrain_routine_end
 
@@ -273,24 +265,17 @@ class YoloDetectionTrainer(BaseModelTrainer):
         """Collects train losses, learning rates, val losses, and aggregate and per-class val metrics."""
         epoch_metrics: dict[str, float] = {}
 
-        tloss = getattr(trainer, "tloss", None)
-        if tloss is not None:
-            for key, value in trainer.label_loss_items(tloss).items():
-                epoch_metrics[_normalise_metric_key(key)] = float(value)
-
-        lr = getattr(trainer, "lr", None) or {}
-        for key, value in lr.items():
+        for key, value in trainer.label_loss_items(trainer.tloss).items():
             epoch_metrics[_normalise_metric_key(key)] = float(value)
 
-        raw_metrics = getattr(trainer, "metrics", None) or {}
-        for key, value in raw_metrics.items():
+        for key, value in trainer.lr.items():
+            epoch_metrics[_normalise_metric_key(key)] = float(value)
+
+        for key, value in trainer.metrics.items():
             if key != "fitness":
                 epoch_metrics[_normalise_metric_key(key)] = float(value)
 
-        validator = getattr(trainer, "validator", None)
-        val_metrics = getattr(validator, "metrics", None)
-        if isinstance(val_metrics, _DetectionMetrics):
-            epoch_metrics.update(self._extract_per_class_metrics(val_metrics))
+        epoch_metrics.update(self._extract_per_class_metrics(trainer.validator.metrics))
 
         return epoch_metrics
 
@@ -355,21 +340,15 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         Returns:
             dict[str, float]: Per-class metric values keyed by metric name.
-
-        Raises:
-            RuntimeError: If per-class metrics cannot be extracted into float values.
         """
         results: dict[str, float] = {}
-        try:
-            for position, class_index in enumerate(metrics.ap_class_index):
-                class_name = metrics.names[int(class_index)]
-                precision, recall, map50, map50_95 = metrics.class_result(position)
-                results[f"metrics/precision_{class_name}"] = float(precision)
-                results[f"metrics/recall_{class_name}"] = float(recall)
-                results[f"metrics/mAP50_{class_name}"] = float(map50)
-                results[f"metrics/mAP50-95_{class_name}"] = float(map50_95)
-        except (KeyError, TypeError, ValueError, IndexError) as e:
-            raise RuntimeError(f"Failed to extract per-class detection metrics: {e}") from e
+        for position, class_index in enumerate(metrics.ap_class_index):
+            class_name = metrics.names[int(class_index)]
+            precision, recall, map50, map50_95 = metrics.class_result(position)
+            results[f"metrics/precision_{class_name}"] = float(precision)
+            results[f"metrics/recall_{class_name}"] = float(recall)
+            results[f"metrics/mAP50_{class_name}"] = float(map50)
+            results[f"metrics/mAP50-95_{class_name}"] = float(map50_95)
 
         return results
 
@@ -384,19 +363,13 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         Returns:
             dict[str, float]: Metric values keyed by normalised metric name.
-
-        Raises:
-            RuntimeError: If metrics cannot be extracted into float values.
         """
-        try:
-            # Fitness duplicates mAP50-95 in Ultralytics and is not a distinct validation metric
-            results = {
-                _normalise_metric_key(key): float(value)
-                for key, value in metrics.results_dict.items()
-                if key != "fitness"
-            }
-        except (KeyError, TypeError, ValueError, IndexError) as e:
-            raise RuntimeError(f"Failed to extract detection metrics: {e}") from e
+        # Fitness duplicates mAP50-95 in Ultralytics and is not a distinct validation metric
+        results = {
+            _normalise_metric_key(key): float(value)
+            for key, value in metrics.results_dict.items()
+            if key != "fitness"
+        }
 
         results.update(YoloDetectionTrainer._extract_per_class_metrics(metrics))
         return results
@@ -404,12 +377,8 @@ class YoloDetectionTrainer(BaseModelTrainer):
     @staticmethod
     def _sanitise_resolved_config(raw_args: Any) -> dict[str, Any]:
         """Omits the dataset, project, and save directory paths and sanitises the remaining arguments."""
-        if not hasattr(raw_args, "__dict__"):
-            raise RuntimeError("Training backend returned no resolved training arguments.")
-
         return {
             key: _sanitise_arg_value(value)
             for key, value in vars(raw_args).items()
             if key not in _EXCLUDED_RESOLVED_ARGS
         }
-

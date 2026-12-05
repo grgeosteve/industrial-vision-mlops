@@ -482,23 +482,6 @@ def test_resolved_config_records_arguments_changed_during_training(
     assert trainer.resolved_config() == {"model": "yolo26s.pt", "batch": reduced_batch, "epochs": EPOCHS}
 
 
-def test_train_rejects_missing_backend_args_before_saving_checkpoint(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fake_model = make_fake_model(tmp_path, trainer_args=None)
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-
-    with pytest.raises(RuntimeError, match="returned no resolved training arguments"):
-        trainer.train()
-
-    destination = paths.MODELS_DIR / "loco_yolo26s" / "train" / "best.pt"
-    assert not destination.parent.exists()
-    assert trainer.resolved_config() is None
-
-
 def test_resolved_config_clears_previous_snapshot_when_train_fails_before_setup(
     yolo_dataset_dir: Path,
     tmp_path: Path,
@@ -724,103 +707,9 @@ def test_train_wraps_backend_train_error(
         trainer.train()
 
 
-@pytest.mark.parametrize(
-    ("trainer_override", "metrics_override"),
-    [
-        pytest.param(None, _FakeDetMetrics(), id="missing-trainer"),
-        pytest.param(..., object(), id="non-metrics-return"),
-    ],
-)
-def test_train_raises_on_missing_trainer_or_invalid_metrics(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    trainer_override: Any,
-    metrics_override: Any,
-) -> None:
-    fake_model = make_fake_model(tmp_path, trainer_override=trainer_override, metrics=metrics_override)
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-
-    with pytest.raises(RuntimeError, match="returned no detection metrics"):
-        trainer.train()
-
-
 # --------------------------------------------------------------------------- #
 # Checkpoint saving and failure modes
 # --------------------------------------------------------------------------- #
-def test_train_missing_best_checkpoint_raises(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fake_model = make_fake_model(tmp_path, write_best=False)
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-
-    with pytest.raises(FileNotFoundError, match="Training produced no best checkpoint"):
-        trainer.train()
-
-
-@pytest.mark.parametrize(
-    "bad_trainer",
-    [
-        pytest.param(
-            types.SimpleNamespace(args=types.SimpleNamespace(model="yolo26s.pt")),
-            id="missing-attributes",
-        ),
-        pytest.param(
-            types.SimpleNamespace(
-                best=None,
-                save_dir=Path("runs/train"),
-                args=types.SimpleNamespace(model="yolo26s.pt"),
-            ),
-            id="none-best",
-        ),
-        pytest.param(
-            types.SimpleNamespace(
-                best=Path("best.pt"),
-                save_dir=None,
-                args=types.SimpleNamespace(model="yolo26s.pt"),
-            ),
-            id="none-save-dir",
-        ),
-    ],
-)
-def test_train_wraps_invalid_trainer_checkpoint_paths(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    bad_trainer: Any,
-) -> None:
-    fake_model = make_fake_model(tmp_path, trainer_override=bad_trainer)
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-
-    with pytest.raises(RuntimeError, match="invalid checkpoint or save path"):
-        trainer.train()
-
-
-def test_train_rejects_empty_save_dir_name(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    best_path = tmp_path / "best.pt"
-    best_path.write_bytes(CHECKPOINT_BYTES)
-    fake_model = _FakeYoloModel(
-        best_path=best_path,
-        save_dir=Path("/"),
-        write_best=False,
-        trainer_override=_FakeUltralyticsTrainer(best=best_path, save_dir=Path("/")),
-    )
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-
-    with pytest.raises(PermissionError, match="Invalid trainer save directory"):
-        trainer.train()
-
-
 def test_train_rejects_checkpoint_path_escaping_models_dir(
     yolo_dataset_dir: Path,
     tmp_path: Path,
@@ -912,29 +801,6 @@ def test_train_invokes_epoch_callback_with_losses_lr_and_per_class_metrics(
     assert epoch_metrics["metrics/mAP50-95_pallet"] == CLASS_MAP50_95
 
 
-def test_train_epoch_callback_handles_sparse_trainer_attributes(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    sparse_trainer = _FakeUltralyticsTrainer(
-        best=tmp_path / "runs" / "train" / "weights" / "best.pt",
-        save_dir=tmp_path / "runs" / "train",
-        tloss=None,
-        lr={},
-        metrics={},
-        validator=None,
-    )
-    fake_model = make_fake_model(tmp_path, epoch_trainer=sparse_trainer)
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-    recorded: list[tuple[int, dict[str, float]]] = []
-
-    trainer = YoloDetectionTrainer(make_config(), yolo_dataset_dir)
-    trainer.train(on_epoch_end=lambda epoch, metrics: recorded.append((epoch, metrics)))
-
-    assert recorded == [(EPOCH_INDEX, {})]
-
-
 def test_train_logs_warning_and_continues_when_epoch_callback_fails(
     yolo_dataset_dir: Path,
     tmp_path: Path,
@@ -972,32 +838,3 @@ def test_train_handles_empty_ap_class_index(
         "metrics/mAP50-95": MAP50_95,
     }
 
-
-def test_train_wraps_malformed_aggregate_metrics(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fake_model = make_fake_model(
-        tmp_path,
-        metrics=_FakeDetMetrics(results_dict={"metrics/mAP50(B)": "not-a-float"}),
-    )
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-
-    with pytest.raises(RuntimeError, match="Failed to extract detection metrics"):
-        YoloDetectionTrainer(make_config(), yolo_dataset_dir).train()
-
-
-def test_train_wraps_missing_per_class_name(
-    yolo_dataset_dir: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fake_model = make_fake_model(
-        tmp_path,
-        metrics=_FakeDetMetrics(ap_class_index=[99], names={0: "pallet"}),
-    )
-    _install_fake_ultralytics(monkeypatch=monkeypatch, model=fake_model)
-
-    with pytest.raises(RuntimeError, match="Failed to extract per-class detection metrics"):
-        YoloDetectionTrainer(make_config(), yolo_dataset_dir).train()
