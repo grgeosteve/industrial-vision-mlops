@@ -19,7 +19,7 @@ from src.models.yolo_trainer import YoloDetectionTrainer
 
 EXPERIMENT_NAME = "loco_yolo26n"
 EXISTING_BYTES = b"existing-checkpoint"
-EPOCHS = 1
+EPOCHS = 2
 IMGSZ = 64
 CHECKPOINT_IMGSZ = 96
 BATCH = 1
@@ -571,6 +571,21 @@ def test_train_invokes_epoch_callback_with_losses_lr_and_per_class_metrics(
     assert expected_metrics.issubset(epoch_metrics.keys())
     assert all(isinstance(v, float) and math.isfinite(v) for v in epoch_metrics.values())
     assert all("(B)" not in k for k in epoch_metrics.keys())
+
+
+def test_train_invokes_epoch_callback_once_per_completed_epoch(
+    yolo_dataset_dir: Path,
+    tiny_model_yaml: Path,
+) -> None:
+    recorded_epochs: list[int] = []
+
+    def on_epoch_end(epoch: int, metrics: dict[str, float]) -> None:
+        recorded_epochs.append(epoch)
+
+    trainer = YoloDetectionTrainer(make_config(tiny_model_yaml), yolo_dataset_dir)
+    trainer.train(on_epoch_end=on_epoch_end)
+
+    assert recorded_epochs == list(range(EPOCHS))
 
 
 def test_train_logs_warning_and_continues_when_epoch_callback_fails(

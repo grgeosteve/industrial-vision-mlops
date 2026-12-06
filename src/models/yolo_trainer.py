@@ -140,7 +140,9 @@ class YoloDetectionTrainer(BaseModelTrainer):
             try:
                 model.add_callback("on_pretrain_routine_end", self._make_resolved_config_hook())
                 if on_epoch_end is not None:
-                    model.add_callback("on_fit_epoch_end", self._make_epoch_hook(on_epoch_end))
+                    train_callback, fit_callback = self._make_epoch_hooks(on_epoch_end)
+                    model.add_callback("on_train_epoch_end", train_callback)
+                    model.add_callback("on_fit_epoch_end", fit_callback)
             except Exception as e:
                 raise RuntimeError(f"Failed to register training callback: {e}") from e
 
@@ -249,17 +251,32 @@ class YoloDetectionTrainer(BaseModelTrainer):
 
         return _on_pretrain_routine_end
 
-    def _make_epoch_hook(self, on_epoch_end: EpochCallback) -> Callable[[Any], None]:
-        """Creates an on_fit_epoch_end callback forwarding metrics to on_epoch_end."""
+    def _make_epoch_hooks(self, on_epoch_end: EpochCallback) -> tuple[Callable[[Any], None], Callable[[Any], None]]:
+        """Creates the on_train_epoch_end and on_fit_epoch_end callbacks.
+
+        Together they forward each completed epoch's metrics to on_epoch_end.
+        """
+        completed_epoch: int | None = None
+
+        def _on_train_epoch_end(trainer: Any) -> None:
+            nonlocal completed_epoch
+            completed_epoch = int(trainer.epoch)
 
         def _on_fit_epoch_end(trainer: Any) -> None:
+            nonlocal completed_epoch
             try:
+                # Ultralytics' final validation of best.pt fires this hook again with epoch + 1
+                if int(trainer.epoch) != completed_epoch:
+                    return
+
                 epoch_metrics = self._collect_epoch_metrics(trainer)
                 on_epoch_end(int(trainer.epoch), epoch_metrics)
             except Exception as e:
                 logger.warning(f"Epoch callback failed at epoch {getattr(trainer, 'epoch', '?')}: {e}")
+            finally:
+                completed_epoch = None
 
-        return _on_fit_epoch_end
+        return (_on_train_epoch_end, _on_fit_epoch_end)
 
     def _collect_epoch_metrics(self, trainer: Any) -> dict[str, float]:
         """Collects train losses, learning rates, val losses, and aggregate and per-class val metrics."""
