@@ -20,10 +20,11 @@ jobs:
           cache-dependency-path: |
             requirements-base.txt
             requirements-base-dev.txt
+            requirements-test-cpu.txt
 
       - name: Install dependencies
         run: |
-          pip install -r requirements-base-dev.txt
+          pip install -r requirements-test-cpu.txt
           pip install -e .
 
       - name: Lint with ruff
