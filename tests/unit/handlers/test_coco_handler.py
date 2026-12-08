@@ -2,7 +2,7 @@ import json
 import logging
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 
@@ -10,8 +10,8 @@ from src.converters.base_converter import BaseAnnotationConverter
 from src.datatypes import CocoDict, DatasetConfigModel, SplitConfig
 from src.handlers.coco_handler import CocoFormatHandler
 
-MakeHandler: TypeAlias = Callable[..., CocoFormatHandler]
-WriteAnno: TypeAlias = Callable[..., Path]
+type MakeHandler = Callable[..., CocoFormatHandler]
+type WriteAnno = Callable[..., Path]
 
 YIELD_PAYLOAD = ("images/stub.jpg", "0 0.5 0.5 1.0 1.0\n")
 

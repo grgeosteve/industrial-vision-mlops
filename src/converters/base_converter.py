@@ -7,11 +7,9 @@ they accept, and yield image path and label content pairs.
 from abc import ABC, abstractmethod
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Generic, TypeVar
 
-T = TypeVar('T')
 
-class BaseAnnotationConverter(ABC, Generic[T]):
+class BaseAnnotationConverter[T](ABC):
     """Abstract base class for all annotation converters."""
 
     @abstractmethod

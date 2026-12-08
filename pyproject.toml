@@ -5,8 +5,72 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "industrial-vision-mlops"
 version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = []
+requires-python = ">=3.13"
+dependencies = [
+    "dvc[s3]==3.67.1",
+    "boto3==1.43.117",
+    "mlflow==3.18.0",
+    "pydantic==2.14.4",
+    "PyYAML==6.0.4",
+    "requests==2.34.2",
+    "tqdm==4.70.1",
+]
+
+[project.optional-dependencies]
+cpu = [
+    "torch==2.14.1+cpu",
+    "torchvision==0.29.1+cpu",
+    "ultralytics==8.4.230",
+]
+cu126 = [
+    "torch==2.14.1+cu126",
+    "torchvision==0.29.1+cu126",
+    "ultralytics==8.4.230",
+    "onnx==1.23.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "responses==0.26.3",
+    "mypy==2.4.1",
+    "types-requests==2.33.0.20261030",
+    "types-PyYAML==6.0.12.20261206",
+    "ruff==0.17.6",
+    "marimo==0.26.1",
+    "opencv-python==5.1.0.95",
+    "matplotlib==3.11.2",
+]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+conflicts = [
+    [
+        { extra = "cpu" },
+        { extra = "cu126" },
+    ],
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cu126" },
+]
+torchvision = [
+    { index = "pytorch-cpu", extra = "cpu" },
+    { index = "pytorch-cu126", extra = "cu126" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
 
 [tool.setuptools.packages.find]
 where = ["."]

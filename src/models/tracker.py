@@ -105,7 +105,7 @@ class MlflowTracker:
         self._tracking_uri = resolved_uri
 
     @contextmanager
-    def start_run(self, experiment_name: str, run_name: str | None = None) -> Generator[None, None, None]:
+    def start_run(self, experiment_name: str, run_name: str | None = None) -> Generator[None]:
         """Configures the tracking URI and opens an MLflow run context.
 
         The run's mlflow.source.name tag records the entry script relative to PROJECT_ROOT, or only its

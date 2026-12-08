@@ -5,25 +5,25 @@ and the structural models the configuration file and COCO annotation files must 
 """
 
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 # Key: Format identifier
 # Value: Integer ID
-ClassInfo: TypeAlias = dict[str, int]
+type ClassInfo = dict[str, int]
 
 # Key: Class Name
 # Value: ClassInfo
-ClassConfigMapping: TypeAlias = dict[str, ClassInfo]
+type ClassConfigMapping = dict[str, ClassInfo]
 
 # Split config: split name -> annotation filename(s)
-SplitConfig: TypeAlias = dict[str, list[str] | str]
-DatasetConfig: TypeAlias = dict[str, Any]
-DatasetConfigs: TypeAlias = dict[str, DatasetConfig]
+type SplitConfig = dict[str, list[str] | str]
+type DatasetConfig = dict[str, Any]
+type DatasetConfigs = dict[str, DatasetConfig]
 
 # Raw COCO annotation file data, as parsed from JSON
-CocoDict: TypeAlias = dict[str, Any]
+type CocoDict = dict[str, Any]
 
 # Centralised approved split name list
 SPLIT_NAMES: tuple[str, ...] = ("train", "val", "test")

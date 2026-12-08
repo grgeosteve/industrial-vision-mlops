@@ -1,13 +1,13 @@
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
 from src.models.base_trainer import BaseModelTrainer, EpochCallback, TrainConfigModel, TrainingResult
 
-Mutate: TypeAlias = Callable[[dict[str, Any]], Any]
+type Mutate = Callable[[dict[str, Any]], Any]
 
 EPOCHS = 30
 IMGSZ = 640

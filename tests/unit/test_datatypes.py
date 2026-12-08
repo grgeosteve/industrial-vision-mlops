@@ -1,13 +1,13 @@
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
 from src.datatypes import YoloDatasetDocument
 
-Mutate: TypeAlias = Callable[[dict[str, Any]], Any]
+type Mutate = Callable[[dict[str, Any]], Any]
 
 
 def valid_yolo_dataset() -> dict[str, Any]:

@@ -4,7 +4,7 @@ import stat
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 
@@ -14,7 +14,7 @@ from src.writers.yolo_writer import YoloWriter
 
 IMAGE_BYTES = b"fake-image-bytes"
 DATASET_DIRNAME = "loco"
-MakeWriter: TypeAlias = Callable[..., YoloWriter]
+type MakeWriter = Callable[..., YoloWriter]
 
 
 @pytest.fixture

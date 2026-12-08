@@ -15,8 +15,8 @@ stages:
       nfiles: 5598
     - path: src/converters
       hash: md5
-      md5: 70343ef973299e6c725142683a0bebf5.dir
-      size: 12956
+      md5: a01372ae00506595709d36248ec9f823.dir
+      size: 12894
       nfiles: 3
     - path: src/data/process_dataset.py
       hash: md5
@@ -24,8 +24,8 @@ stages:
       size: 9360
     - path: src/datatypes.py
       hash: md5
-      md5: e736978c0a05e5171e23fca1c589fe05
-      size: 1997
+      md5: bf135b64b53c5c48d85bbdd4747324fc
+      size: 1950
     - path: src/handlers
       hash: md5
       md5: af471b5e79c7bbcb2e812bdb9fbf75b9.dir
@@ -37,8 +37,8 @@ stages:
       size: 1170
     - path: src/utils
       hash: md5
-      md5: 2b529f0f331fcb883611f04de0faccc8.dir
-      size: 9448
+      md5: 76412294c30accbdeadc2b57de5fe5e8.dir
+      size: 9463
       nfiles: 3
     - path: src/validators
       hash: md5

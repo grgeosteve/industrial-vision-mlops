@@ -1,13 +1,13 @@
 from collections.abc import Callable
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 
 from src.converters.coco_to_yolo import CocoBBoxEntry, CocoToYoloDetectionConverter
 from src.datatypes import ClassConfigMapping, CocoDict
 
-MakeConverter: TypeAlias = Callable[..., CocoToYoloDetectionConverter]
-Mutate: TypeAlias = Callable[[CocoDict], Any]
+type MakeConverter = Callable[..., CocoToYoloDetectionConverter]
+type Mutate = Callable[[CocoDict], Any]
 
 
 @pytest.fixture

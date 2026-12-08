@@ -7,11 +7,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-EpochCallback: TypeAlias = Callable[[int, dict[str, float]], None]
+type EpochCallback = Callable[[int, dict[str, float]], None]
 
 class TrainConfigModel(BaseModel):
     """Validates the training configuration."""

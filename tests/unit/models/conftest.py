@@ -28,7 +28,7 @@ def mlflow_store(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     mlflow_tracking_uri: str,
-) -> Generator[str, None, None]:
+) -> Generator[str]:
     """Configures a self-contained local SQLite MLflow store for one test.
 
     Snapshots and restores all MLflow process-global state and environment variables
@@ -72,7 +72,7 @@ def mlflow_store(
 
 
 @pytest.fixture(scope="session")
-def isolated_ultralytics(tmp_path_factory: pytest.TempPathFactory) -> Generator[Path, None, None]:
+def isolated_ultralytics(tmp_path_factory: pytest.TempPathFactory) -> Generator[Path]:
     """Redirects Ultralytics settings to a temp dir and keeps it offline."""
     config_dir = tmp_path_factory.mktemp("ultralytics_config")
     ultralytics_dir = config_dir / "Ultralytics"

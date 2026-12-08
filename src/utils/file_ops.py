@@ -133,7 +133,7 @@ def secure_tar_extract(archive_path: str | Path, dest_dir: str | Path) -> None:
             if not is_safe_path(dest_dir, member_target):
                 raise PermissionError(f"Unsafe path detected in TAR archive: {member.name}")
 
-        tar.extractall(dest_dir)
+        tar.extractall(dest_dir, filter="data")
 
 def extract_archive(archive_path: str | Path, extract_path: str | Path) -> None:
     """Extracts an archive file to the specified path, skipping if the destination is populated.

@@ -1,9 +1,0 @@
-# Unit test and CI environment (base dev tools plus CPU PyTorch and Ultralytics).
-# For CUDA GPU training, use requirements-train.txt instead.
--r requirements-base-dev.txt
-
---extra-index-url https://download.pytorch.org/whl/cpu
-
-torch==2.14.1+cpu
-torchvision==0.29.1+cpu
-ultralytics==8.4.191

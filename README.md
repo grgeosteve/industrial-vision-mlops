@@ -9,33 +9,29 @@ Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](htt
 
 ## Quick Start
 
-**Prerequisites:** Linux, `git`, Conda with Python 3.11 (`requires-python = ">=3.11"`), and an optional NVIDIA CUDA 12.6 GPU for GPU training.
+**Prerequisites:** Linux (`x86_64`), `git`, [uv](https://docs.astral.sh/uv/) (manages Python 3.13 from [.python-version](.python-version), `requires-python = ">=3.13"`), and an optional NVIDIA CUDA 12.6 GPU for GPU training.
 
 ```bash
 git clone https://github.com/grgeosteve/industrial-vision-mlops.git
 cd industrial-vision-mlops
-conda create -n industrial-vision python=3.11 -y
-conda activate industrial-vision
+uv python install
 ```
 
-Install **one** dependency set for your machine (do not mix CPU and CUDA sets in the same Conda environment), then install the package in editable mode:
+Sync **one** environment profile from the locked [uv.lock](uv.lock) file (`cpu` and `cu126` extras are mutually exclusive):
 
 | Environment | Command |
 | --- | --- |
-| Data pipeline only | `pip install -r requirements-base.txt` |
-| Unit tests, linting, typing, and EDA (CPU, matches CI) | `pip install -r requirements-test-cpu.txt` |
-| GPU training (CUDA 12.6), tests, and EDA | `pip install -r requirements-train.txt -r requirements-base-dev.txt` |
+| Data pipeline only | `uv sync --locked --no-dev` |
+| Unit tests, linting, typing, and EDA (CPU, matches CI) | `uv sync --locked --extra cpu` |
+| GPU training runtime only (CUDA 12.6, no dev/EDA tools) | `uv sync --locked --no-dev --extra cu126` |
+| GPU training (CUDA 12.6), tests, and EDA | `uv sync --locked --extra cu126` |
+
+Run the local pipeline end to end without external credentials. Ingestion and processing work with any of the four profiles above, while training requires `--extra cu126` (GPU) or `--extra cpu` (slow on CPU over the full LOCO split):
 
 ```bash
-pip install -e .
-```
-
-Run the local pipeline end to end without external credentials. Ingestion and processing work with any of the three install sets above, while training requires `requirements-train.txt` (GPU) or `requirements-test-cpu.txt` (slow on CPU over the full LOCO split):
-
-```bash
-python -m src.data.ingest_data --dataset loco --config configs/data_config.yaml
-dvc repro
-python -m src.models.train --dataset loco --run smoke --no-track
+uv run python -m src.data.ingest_data --dataset loco --config configs/data_config.yaml
+uv run dvc repro
+uv run python -m src.models.train --dataset loco --run smoke --no-track
 ```
 
 ## Usage
@@ -44,13 +40,13 @@ Run all commands below from the repository root.
 
 ### Data Pipeline and EDA
 
-- **Pull versioned data** (requires credentials for a configured DVC remote): `dvc pull` retrieves both the pinned raw and processed datasets (`data/raw/loco/` and `data/processed/loco/`) ready for training without running `dvc repro`. Rebuilding via `ingest_data` fetches upstream TUM URLs instead of the DVC-pinned snapshot.
-- **Bypass DVC when processing:** `python -m src.data.process_dataset --dataset loco --config configs/data_config.yaml` (add `--overwrite` to replace a non-empty `data/processed/loco/` directory). Processing produces 2,820 train and 2,277 validation image-label pairs across 5 classes in `data/processed/loco/`, writing any validation failures to `logs/validation.log`.
-- **Exploratory analysis (Marimo, requires `requirements-test-cpu.txt` or `requirements-base-dev.txt`):**
+- **Pull versioned data** (requires credentials for a configured DVC remote): `uv run dvc pull` retrieves both the pinned raw and processed datasets (`data/raw/loco/` and `data/processed/loco/`) ready for training without running `uv run dvc repro`. Rebuilding via `ingest_data` fetches upstream TUM URLs instead of the DVC-pinned snapshot.
+- **Bypass DVC when processing:** `uv run python -m src.data.process_dataset --dataset loco --config configs/data_config.yaml` (add `--overwrite` to replace a non-empty `data/processed/loco/` directory). Processing produces 2,820 train and 2,277 validation image-label pairs across 5 classes in `data/processed/loco/`, writing any validation failures to `logs/validation.log`.
+- **Exploratory analysis (Marimo, requires dev dependencies via `uv sync --locked --extra cpu` or `--extra cu126`):**
 
 ```bash
-marimo edit notebooks/01_EDA_raw_loco.py
-marimo edit notebooks/02_EDA_processed_loco.py
+uv run marimo edit notebooks/01_EDA_raw_loco.py
+uv run marimo edit notebooks/02_EDA_processed_loco.py
 ```
 
 ### Model Training
@@ -70,11 +66,11 @@ export GIT_COMMIT="$(git rev-parse HEAD)"
 export GIT_DIRTY="$(git diff --quiet HEAD && echo false || echo true)"
 
 # Smoke run
-python -m src.models.train --dataset loco --run smoke
+uv run python -m src.models.train --dataset loco --run smoke
 
 # Two-stage baseline
-python -m src.models.train --dataset loco --run stage1_frozen
-python -m src.models.train --dataset loco --run stage2_finetune --weights models/loco_yolo26s/<stage1_run>/best.pt
+uv run python -m src.models.train --dataset loco --run stage1_frozen
+uv run python -m src.models.train --dataset loco --run stage2_finetune --weights models/loco_yolo26s/<stage1_run>/best.pt
 ```
 
 Best checkpoints are copied to `models/<experiment_name>/<run>/best.pt`, with raw Ultralytics outputs under `models/runs/<experiment_name>/<run>/`. Add `--no-track` to train without MLflow.
@@ -98,9 +94,9 @@ set +a
 Tracked `.dvc/config` defines the default `origin` S3-compatible remote (DagsHub S3). To point DVC at your own S3-compatible bucket without modifying tracked files, add a Git-ignored local override:
 
 ```bash
-dvc remote add --local -d myremote s3://your-bucket/path
-dvc remote modify --local myremote endpointurl https://your-s3-endpoint  # Non-AWS S3 hosts only
-dvc remote modify --local myremote region <your-region>  # Optional if AWS_DEFAULT_REGION is set
+uv run dvc remote add --local -d myremote s3://your-bucket/path
+uv run dvc remote modify --local myremote endpointurl https://your-s3-endpoint  # Non-AWS S3 hosts only
+uv run dvc remote modify --local myremote region <your-region>  # Optional if AWS_DEFAULT_REGION is set
 ```
 
 ## Architecture
@@ -124,15 +120,15 @@ Each pipeline stage is decoupled behind an abstract contract (`src/handlers/`, `
 CI runs three mandatory gates in [.github/workflows/gates.yml](.github/workflows/gates.yml) on every push and pull request (enforcing 90% branch coverage across `src/`):
 
 ```bash
-ruff check src/ tests/
-mypy src/ tests/
-pytest tests/unit/ --cov=src --cov-branch --cov-fail-under=90 --cov-report=term-missing
+uv run ruff check src/ tests/
+uv run mypy src/ tests/
+uv run pytest tests/unit/ --cov=src --cov-branch --cov-fail-under=90 --cov-report=term-missing
 ```
 
 Unit tests run offline in isolated temporary directories using a local SQLite MLflow store and real CPU Ultralytics models (`YOLO_OFFLINE=1`). To verify live tracking and artifact round-trip persistence (requires `MLFLOW_TRACKING_URI` and any auth variables to be exported, and creates a verification run on that server), run the integration test manually:
 
 ```bash
-pytest tests/integration
+uv run pytest tests/integration
 ```
 
 ## Roadmap

@@ -2,7 +2,7 @@ import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeAlias, cast
+from typing import Any, cast
 
 import pytest
 import yaml
@@ -18,9 +18,9 @@ from src.validators.coco_validator import CocoDatasetValidator
 from src.writers.base_writer import BaseDatasetWriter
 from src.writers.yolo_writer import YoloWriter
 
-WriteConfigFile: TypeAlias = Callable[..., Path]
-WriteRawDataset: TypeAlias = Callable[..., Path]
-PipelineComponents: TypeAlias = tuple[type[BaseFormatHandler], type[BaseDatasetWriter]]
+type WriteConfigFile = Callable[..., Path]
+type WriteRawDataset = Callable[..., Path]
+type PipelineComponents = tuple[type[BaseFormatHandler], type[BaseDatasetWriter]]
 
 ARGPARSE_USAGE_ERROR = 2  # argparse exits with 2 on usage error
 

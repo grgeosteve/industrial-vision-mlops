@@ -1,7 +1,6 @@
 import logging
 from collections.abc import Callable
 from pathlib import Path
-from typing import TypeAlias
 
 import pytest
 
@@ -32,7 +31,7 @@ class _StubValidator(BaseDatasetValidator):
     def named_probe(self) -> str:
         return self._check_name()
 
-MakeStub: TypeAlias = Callable[[], _StubValidator]
+type MakeStub = Callable[[], _StubValidator]
 
 @pytest.fixture
 def make_stub(tmp_path: Path) -> MakeStub:

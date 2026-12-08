@@ -1,7 +1,7 @@
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any
 
 import pytest
 
@@ -9,8 +9,8 @@ from src.datatypes import ClassConfigMapping, CocoDict, DatasetConfigModel, Spli
 from src.validators.base_validator import DatasetValidationError
 from src.validators.coco_validator import CocoDatasetValidator, SplitAnnotations
 
-MakeValidator: TypeAlias = Callable[..., CocoDatasetValidator]
-Mutate: TypeAlias = Callable[[CocoDict], Any]
+type MakeValidator = Callable[..., CocoDatasetValidator]
+type Mutate = Callable[[CocoDict], Any]
 
 
 @pytest.fixture
