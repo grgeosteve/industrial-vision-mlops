@@ -1,7 +1,7 @@
 # industrial-vision-mlops
 
 [![CI Gates](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml/badge.svg)](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml)
-[![Licence](https://img.shields.io/github/license/grgeosteve/industrial-vision-mlops)](LICENSE)
+[![Licence](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 
 Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](https://github.com/tum-fml/loco) dataset, covering versioned COCO-to-YOLO data processing, exploratory analysis, and MLflow-tracked Ultralytics YOLO26 training. Built for centralised GPU training and containerised inference rather than edge deployment or multi-GPU DDP training.
 
