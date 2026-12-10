@@ -1,0 +1,62 @@
+# Reproducible CUDA 12.6 training image supporting NVIDIA GPUs from Maxwell through Hopper (sm_50 to sm_90).
+# Base image and uv binary are pinned by exact linux/amd64 SHA-256 digests.
+FROM nvidia/cuda:12.6.3-base-ubuntu24.04@sha256:6b3201183858bad08441837f5a5efc2c75290135cc25fcc87d9ff763190cfd09
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:d6be4539ed178df7972a67a8a5244b9663974ba9d83f0a9fab0619a585fd42d8 /uv /uvx /bin/
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    CUBLAS_WORKSPACE_CONFIG=:4096:8 \
+    GIT_PYTHON_REFRESH=quiet \
+    PYTHONHASHSEED=13 \
+    PYTHONUNBUFFERED=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_INSTALL_DIR=/opt/python \
+    YOLO_CONFIG_DIR=/tmp/ultralytics \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        libgl1 \
+        libglib2.0-0 \
+        libxcb1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install Python 3.13 and locked CUDA 12.6 runtime dependencies before copying src/
+# so code-only edits reuse the cached dependency layer.
+COPY .python-version pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv python install \
+    && uv sync --locked --no-dev --extra cu126 --no-install-project
+
+# Bake SHA-256-verified pretrained weights before copying src/ so code-only edits reuse this layer.
+RUN curl -fsSL -o /app/yolo26n.pt \
+        https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n.pt \
+    && curl -fsSL -o /app/yolo26s.pt \
+        https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26s.pt \
+    && printf '%s\n' \
+        '9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef  /app/yolo26n.pt' \
+        '646f8bc3fe0a656803d95c294f7852321748cb29d13466a1af8862e2db384a1b  /app/yolo26s.pt' \
+        | sha256sum -c -
+
+COPY .dvc/config ./.dvc/config
+COPY dvc.yaml dvc.lock ./
+COPY configs/ ./configs/
+COPY src/ ./src/
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --extra cu126 --no-editable \
+    && dvc config --local core.no_scm true
+
+# Declare commit lineage args last so new commits do not invalidate dependency or weight layers.
+ARG GIT_COMMIT=unknown
+ARG GIT_DIRTY=unknown
+ENV GIT_COMMIT=${GIT_COMMIT} \
+    GIT_DIRTY=${GIT_DIRTY}
+
+# Leave ENTRYPOINT unset so RunPod Container Start Commands override CMD cleanly.
+CMD ["python", "-m", "src.models.train", "--help"]

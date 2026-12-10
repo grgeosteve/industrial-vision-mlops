@@ -75,10 +75,16 @@ uv run python -m src.models.train --dataset loco --run stage2_finetune --weights
 
 Best checkpoints are copied to `models/<experiment_name>/<run>/best.pt`, with raw Ultralytics outputs under `models/runs/<experiment_name>/<run>/`. Add `--no-track` to train without MLflow.
 
+**Dockerised GPU training** ([docker/Dockerfile.train](docker/Dockerfile.train), CUDA 12.6 with baked SHA-256-verified weights, `CUBLAS_WORKSPACE_CONFIG=:4096:8`, and `PYTHONHASHSEED=13`): pushing a `train-*` tag triggers [.github/workflows/build-train-image.yml](.github/workflows/build-train-image.yml) to publish the image to GHCR and output its `IMAGE_DIGEST`. To build and run locally with a read-only dataset mount (so no `.cache` files are written into `data/processed/`):
+
+```bash
+docker build -f docker/Dockerfile.train --build-arg GIT_COMMIT="$(git rev-parse HEAD)" --build-arg GIT_DIRTY="$(git diff --quiet HEAD && echo false || echo true)" -t industrial-vision-train:local .
+docker run --rm --gpus all --shm-size=2g --env-file .env -v "$(pwd)/data/processed:/app/data/processed:ro" -v "$(pwd)/models:/app/models" industrial-vision-train:local python -m src.models.train --dataset loco --run smoke
+```
+
 **Operational notes:**
-- Ultralytics downloads pretrained weights (such as `yolo26n.pt`) into the repository working directory on first use.
+- Bare-metal runs download pretrained weights (such as `yolo26n.pt`) into the repository working directory on first use and write `data/processed/loco/labels/*.cache` inside the DVC-tracked directory (`rm -f data/processed/loco/labels/*.cache` before checking DVC status).
 - The trainer disables Ultralytics' built-in MLflow integration in the user settings file to prevent duplicate runs, which also persists for other Ultralytics projects on the same host.
-- Bare-metal runs write `data/processed/loco/labels/*.cache` inside the DVC-tracked directory. Clean them before checking DVC status: `rm -f data/processed/loco/labels/*.cache`.
 
 ## Configuration
 
