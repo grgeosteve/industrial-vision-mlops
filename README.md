@@ -3,7 +3,7 @@
 [![CI Gates](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml/badge.svg)](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 
-Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](https://github.com/tum-fml/loco) dataset, covering versioned COCO-to-YOLO data processing, exploratory analysis, and MLflow-tracked Ultralytics YOLO26 training. Built for centralised GPU training and containerised inference instead of edge deployment or multi-GPU DDP training.
+Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](https://github.com/tum-fml/loco) dataset, covering versioned COCO-to-YOLO data processing, exploratory analysis, and containerised [Ultralytics](https://github.com/ultralytics/ultralytics) YOLO26 training with MLflow lineage tracking. Built for centralised GPU training and containerised inference instead of edge deployment or multi-GPU DDP training.
 
 > **Status:** Active development. Data ingestion, pre-flight validation, YOLO conversion, EDA, MLflow-tracked training, and Dockerised GPU training with a two-stage LOCO baseline are implemented. ONNX export, evaluation, and serving are planned.
 
@@ -188,6 +188,6 @@ If you use the LOCO dataset, please cite the original TUM authors:
 
 ## Licence
 
-This project is licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
+This project's code and model weights are licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
 
 Third-party dependency and dataset licences, including Ultralytics AGPL-3.0 model-weight terms and NVIDIA CUDA library terms, are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
