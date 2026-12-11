@@ -1,0 +1,49 @@
+# SkyPilot task for LOCO training on GCP in the training image.
+# The image is chosen at launch:
+#   --image-id "docker:$IMAGE_DIGEST" --env IMAGE_DIGEST
+# Secrets are supplied at launch with --secret-file .env and --secret.
+name: loco-train
+
+num_nodes: 1
+
+resources:
+  infra: gcp
+  accelerators: L4
+  cpus: 8
+  disk_size: 100
+
+  # A stopped GCP VM still bills its disk, so the VM is deleted after 10 idle minutes.
+  autostop:
+    idle_minutes: 10
+    down: true
+
+envs:
+  # Run profile in configs/train_config.yaml
+  RUN_PROFILE: smoke
+  # Required at every launch and exec. Must be the same reference as --image-id, without "docker:".
+  IMAGE_DIGEST: null
+  # Optional checkpoint overriding the profile weights. Empty uses the profile weights.
+  WEIGHTS: ""
+
+# Keys every launch needs. Values are supplied at launch, never stored here.
+# Optional keys, such as MLflow authentication, reach the VM through --secret-file .env.
+secrets:
+  MLFLOW_TRACKING_URI: null
+  AWS_ACCESS_KEY_ID: null
+  AWS_SECRET_ACCESS_KEY: null
+  SKYPILOT_DOCKER_SERVER: null
+  SKYPILOT_DOCKER_USERNAME: null
+  SKYPILOT_DOCKER_PASSWORD: null
+
+# Runs once per sky launch. sky exec reuses the pulled dataset.
+setup: |
+  set -e
+  cd /app
+  /app/.venv/bin/dvc pull data/processed/loco
+
+# Runs from /app, where the pretrained weights are baked in, with the image's virtual environment
+# called by path because SkyPilot activates its own Python environment before this script.
+run: |
+  set -e
+  cd /app
+  /app/.venv/bin/python -m src.models.train --dataset loco --run "$RUN_PROFILE" ${WEIGHTS:+--weights "$WEIGHTS"}

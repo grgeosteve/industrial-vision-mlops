@@ -3,9 +3,9 @@
 [![CI Gates](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml/badge.svg)](https://github.com/grgeosteve/industrial-vision-mlops/actions/workflows/gates.yml)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 
-Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](https://github.com/tum-fml/loco) dataset, covering versioned COCO-to-YOLO data processing, exploratory analysis, and MLflow-tracked Ultralytics YOLO26 training. Built for centralised GPU training and containerised inference rather than edge deployment or multi-GPU DDP training.
+Reproducible MLOps pipeline for warehouse object detection on the [TUM LOCO](https://github.com/tum-fml/loco) dataset, covering versioned COCO-to-YOLO data processing, exploratory analysis, and MLflow-tracked Ultralytics YOLO26 training. Built for centralised GPU training and containerised inference instead of edge deployment or multi-GPU DDP training.
 
-> **Status:** Active development. Data ingestion, pre-flight validation, YOLO conversion, EDA, and MLflow-tracked training are implemented. Dockerised GPU training, ONNX export, evaluation, and serving are planned.
+> **Status:** Active development. Data ingestion, pre-flight validation, YOLO conversion, EDA, MLflow-tracked training, and Dockerised GPU training with a two-stage LOCO baseline are implemented. ONNX export, evaluation, and serving are planned.
 
 ## Quick Start
 
@@ -82,9 +82,44 @@ docker build -f docker/Dockerfile.train --build-arg GIT_COMMIT="$(git rev-parse 
 docker run --rm --gpus all --shm-size=2g --env-file .env -v "$(pwd)/data/processed:/app/data/processed:ro" -v "$(pwd)/models:/app/models" industrial-vision-train:local python -m src.models.train --dataset loco --run smoke
 ```
 
+**Cloud GPU training with SkyPilot** ([configs/sky_train.yaml](configs/sky_train.yaml)): runs the GHCR training image on one GCP NVIDIA L4 VM (`g2-standard-8`, 100 GB disk). SkyPilot picks the cheapest zone with capacity and fails over to the next zone when one is out of L4s. The VM pulls `data/processed/loco` with DVC once per launch and is deleted after 10 idle minutes, since a stopped GCP VM still bills its disk.
+
+Requirements: a GCP project with billing, quota for one L4 (`GPUS_ALL_REGIONS` and `NVIDIA_L4_GPUS`), and the Compute Engine, Cloud Resource Manager, and IAM APIs enabled.
+
+```bash
+uv tool install --with pip "skypilot[gcp]==0.14.3"
+gcloud auth application-default login
+sky check gcp
+```
+
+Export `IMAGE_DIGEST` (`ghcr.io/<owner>/industrial-vision-mlops-train@sha256:<digest>`, from the image workflow summary) and the private registry login `SKYPILOT_DOCKER_SERVER` (`ghcr.io`), `SKYPILOT_DOCKER_USERNAME`, and `SKYPILOT_DOCKER_PASSWORD` (a GitHub token with `read:packages`) in the launching shell, not in `.env`. `.env` must point `MLFLOW_TRACKING_URI` at a server the VM can reach and set `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` for the DVC remote for the VM to pull the dataset from.
+
+```bash
+SECRETS=(--secret-file .env --secret SKYPILOT_DOCKER_SERVER --secret SKYPILOT_DOCKER_USERNAME --secret SKYPILOT_DOCKER_PASSWORD)
+
+# Provision the VM, pull the dataset, and run the smoke profile
+sky launch -c loco-train configs/sky_train.yaml "${SECRETS[@]}" --image-id "docker:$IMAGE_DIGEST" --env IMAGE_DIGEST
+
+# Queue the two-stage baseline on the same VM
+sky exec loco-train -d configs/sky_train.yaml "${SECRETS[@]}" --env IMAGE_DIGEST --env RUN_PROFILE=stage1_frozen
+sky exec loco-train -d configs/sky_train.yaml "${SECRETS[@]}" --env IMAGE_DIGEST --env RUN_PROFILE=stage2_finetune --env WEIGHTS=models/loco_yolo26s/train/best.pt
+```
+
+`WEIGHTS` points at the Stage 1 checkpoint inside the VM (`train` is the first run directory on a fresh VM). Add `--retry-until-up` to `sky launch` to keep retrying when no zone has L4 capacity. Follow jobs with `sky queue loco-train` and `sky logs loco-train <job_id>`, and stop early with `sky down loco-train`. 10 minutes (`idle_minutes`) after the last job ends, confirm that `sky status -r` no longer lists the cluster and that no VM or disk from it remains in `gcloud compute instances list --project=<your-project-id>` and `gcloud compute disks list --project=<your-project-id>`.
+
 **Operational notes:**
 - Bare-metal runs download pretrained weights (such as `yolo26n.pt`) into the repository working directory on first use and write `data/processed/loco/labels/*.cache` inside the DVC-tracked directory (`rm -f data/processed/loco/labels/*.cache` before checking DVC status).
 - The trainer disables Ultralytics' built-in MLflow integration in the user settings file to prevent duplicate runs, which also persists for other Ultralytics projects on the same host.
+
+### Baseline Training Results
+
+| Model | mAP50 | mAP50-95 |
+| --- | ---: | ---: |
+| Stage 1: YOLO26s, 640 px, `freeze: 10` | 0.382 | 0.174 |
+| Stage 2: YOLO26s, 1024 px, fine-tuned from Stage 1 | 0.436 | 0.198 |
+| YOLOv4-608 from the LOCO paper | 0.410 | not reported |
+
+Scores are on the official LOCO validation split (subsets 1 and 4, 2,277 images). LOCO has no test set, so `best.pt` is selected and scored on the same split. Per-class scores, metric definitions, and MLflow run IDs are in [RESULTS.md](RESULTS.md).
 
 ## Configuration
 
@@ -141,8 +176,8 @@ uv run pytest tests/integration
 
 - [x] Raw LOCO ingestion, 9-check COCO pre-flight validation, YOLO conversion (DVC), and Marimo EDA
 - [x] Ultralytics YOLO26 training CLI with vendor-agnostic MLflow lineage tracking
-- [ ] Reproducible CUDA training container and two-stage baseline training on RunPod
-- [ ] ONNX export (`max_det=500`), parity check, quantitative evaluation, and Results table
+- [x] Reproducible CUDA training container and two-stage LOCO baseline on a cloud GPU (GCP via SkyPilot)
+- [ ] ONNX export (`max_det=500`), parity check, and quantitative evaluation
 - [ ] Containerised FastAPI GPU inference service (`onnxruntime-gpu`) and Streamlit demo UI
 
 ## Citation
