@@ -75,7 +75,7 @@ uv run python -m src.models.train --dataset loco --run stage2_finetune --weights
 
 Best checkpoints are copied to `models/<experiment_name>/<run>/best.pt`, with raw Ultralytics outputs under `models/runs/<experiment_name>/<run>/`. Add `--no-track` to train without MLflow.
 
-**Dockerised GPU training** ([docker/Dockerfile.train](docker/Dockerfile.train), CUDA 12.6 with baked SHA-256-verified weights, `CUBLAS_WORKSPACE_CONFIG=:4096:8`, and `PYTHONHASHSEED=13`): pushing a `train-*` tag triggers [.github/workflows/build-train-image.yml](.github/workflows/build-train-image.yml) to publish the image to GHCR and output its `IMAGE_DIGEST`. To build and run locally with a read-only dataset mount (so no `.cache` files are written into `data/processed/`):
+**Dockerised GPU training** ([docker/Dockerfile.train](docker/Dockerfile.train), CUDA 12.6 with baked SHA-256-verified weights, and fixed `PYTHONHASHSEED` and `CUBLAS_WORKSPACE_CONFIG` for reproducible runs): pushing a `train-*` tag triggers [.github/workflows/build-train-image.yml](.github/workflows/build-train-image.yml) to publish the image to GHCR and output its `IMAGE_DIGEST`. To build and run locally with a read-only dataset mount (so no `.cache` files are written into `data/processed/`):
 
 ```bash
 docker build -f docker/Dockerfile.train --build-arg GIT_COMMIT="$(git rev-parse HEAD)" --build-arg GIT_DIRTY="$(git diff --quiet HEAD && echo false || echo true)" -t industrial-vision-train:local .
