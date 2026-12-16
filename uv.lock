@@ -12,7 +12,23 @@ supported-markers = [
 conflicts = [[
     { package = "industrial-vision-mlops", extra = "cpu" },
     { package = "industrial-vision-mlops", extra = "cu126" },
+], [
+    { package = "industrial-vision-inference", extra = "cpu" },
+    { package = "industrial-vision-inference", extra = "cuda" },
+], [
+    { package = "industrial-vision-api", extra = "cpu" },
+    { package = "industrial-vision-api", extra = "cuda" },
 ]]
+
+[manifest]
+members = [
+    "industrial-vision-api",
+    "industrial-vision-inference",
+    "industrial-vision-mlops",
+    "industrial-vision-ui",
+]
+overrides = [{ package = { name = "ultralytics" }, dependencies = [{ name = "opencv-python-headless", specifier = "==5.1.0.95" }] }]
+excludes = [{ package = { name = "ultralytics" }, dependencies = ["opencv-python"] }]
 
 [[package]]
 name = "aiobotocore"
@@ -501,7 +517,7 @@ name = "cuda-bindings"
 version = "12.9.11"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "cuda-pathfinder", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "cuda-pathfinder", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/66/af/b2eee1346d198f9a2722f2316fe33f52b2b8188c5d252396d3eed9f8a488/cuda_bindings-12.9.11-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:eaeb24634aed297b21ed3dade3afad6070f081ecf580b7bd02fc1cd23aa1a667", size = 6051409, upload-time = "2026-11-20T16:52:34.865Z" },
@@ -529,34 +545,34 @@ wheels = [
 
 [package.optional-dependencies]
 cublas = [
-    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cudart = [
-    { name = "nvidia-cuda-runtime-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cuda-runtime-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cufft = [
-    { name = "nvidia-cufft-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cufft-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cufile = [
-    { name = "nvidia-cufile-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cufile-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cupti = [
-    { name = "nvidia-cuda-cupti-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cuda-cupti-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 curand = [
-    { name = "nvidia-curand-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-curand-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cusolver = [
-    { name = "nvidia-cusolver-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cusolver-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 cusparse = [
-    { name = "nvidia-cusparse-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cusparse-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 nvrtc = [
-    { name = "nvidia-cuda-nvrtc-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cuda-nvrtc-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 nvtx = [
-    { name = "nvidia-nvtx-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-nvtx-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 
 [[package]]
@@ -846,6 +862,22 @@ wheels = [
 ]
 
 [[package]]
+name = "faster-coco-eval"
+version = "1.8.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b0/9f/095c7eaa5aca8f4ef8efb4b399777e68c3281b4ebde4ce3f706ff02b0401/faster_coco_eval-1.8.1.tar.gz", hash = "sha256:973b3ac198fcf49b5643d080f8a1a8b5bbdae706672dabdcd3582cc93f98f1da", size = 140035, upload-time = "2026-11-20T09:50:18.516Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/58/a3/2930b363ccf71e02532640df1f1256a5cc867e4155448d93b6b92a9dc09d/faster_coco_eval-1.8.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:86361b38d48c3435367860714e490f484170ec38bc3a86138aff6d0d47023c8e", size = 608677, upload-time = "2026-11-20T09:49:54.136Z" },
+    { url = "https://files.pythonhosted.org/packages/47/a0/37515c9756a32be1a79272f846e0c74f55308de6b2e591b3700d881a850c/faster_coco_eval-1.8.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:2c4e9da297cd1fc77283e92f5715e4d64c0d901b8f2146aa17f508880ef91527", size = 609608, upload-time = "2026-11-20T09:49:59.379Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/a5/b08c7992391eb6220565afb0569873b33864df6b4cecd42618f45f1564b2/faster_coco_eval-1.8.1-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:023f78f67c0d8e5398db5b0f3e55aff79205621445f313346a4a15c1dab1a65e", size = 599135, upload-time = "2026-11-20T09:50:04.973Z" },
+    { url = "https://files.pythonhosted.org/packages/de/bb/6943ce9df473d7cfd3a114fb8559f95d6d4399e8d40e355bc07197b853ce/faster_coco_eval-1.8.1-cp315-cp315-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:20b5b091d25e35d4680641d8a8475051271ae0a4de71d6b2222674ea1e8a2831", size = 612099, upload-time = "2026-11-20T09:50:10.422Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/55/ba98fcdc24ac297285c708d375b0b125fcb88d245f00a55f3d94d29b1ab2/faster_coco_eval-1.8.1-cp315-cp315t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:b8aba57c108931331d297c0479da662b9ac3dec98a548b1126edbe6a4de2d7bc", size = 608542, upload-time = "2026-11-20T09:50:15.282Z" },
+]
+
+[[package]]
 name = "filelock"
 version = "4.3.3"
 source = { registry = "https://pypi.org/simple" }
@@ -882,6 +914,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/47/03/4e464a50860f9adf08b5c1d3479cb8ea1f12af2aa69535c7042c6e628135/flask_cors-6.0.5.tar.gz", hash = "sha256:30c5031552cd59f620ac0c8211dac45b345d3b2df310e7721879e4f46ef9c601", size = 101386, upload-time = "2026-06-08T20:20:17.765Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/49/55/5bb1a2d918e9f02f131e47a59032bae70e48050e986e941511fd737a935c/flask_cors-6.0.5-py3-none-any.whl", hash = "sha256:68fcf75693e961f3af26683b23c4b9a8fb6b64de17d20d0c37b95e8de7ab2ed8", size = 16692, upload-time = "2026-06-08T20:20:16.247Z" },
+]
+
+[[package]]
+name = "flatbuffers"
+version = "26.12.11"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/5e/b88b67bff5f878109d34db3b2c01054aea23d1934524e618ea57e546ff13/flatbuffers-26.12.11.tar.gz", hash = "sha256:9b2ec241bf7e98b82efd06f422308af4a47e5dbe920997caa4debc7318d532ca", size = 25925, upload-time = "2026-12-12T03:56:22.95Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl", hash = "sha256:d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3", size = 30962, upload-time = "2026-12-12T03:56:21.984Z" },
 ]
 
 [[package]]
@@ -1166,6 +1207,58 @@ wheels = [
 ]
 
 [[package]]
+name = "industrial-vision-api"
+version = "0.1.0"
+source = { editable = "services/api" }
+dependencies = [
+    { name = "industrial-vision-inference" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "industrial-vision-inference", extra = ["cpu"], marker = "(extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-27-industrial-vision-inference-cpu') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+]
+cuda = [
+    { name = "industrial-vision-inference", extra = ["cuda"], marker = "(extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-21-industrial-vision-api-cuda' and extra == 'extra-27-industrial-vision-inference-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "industrial-vision-inference", editable = "packages/inference" },
+    { name = "industrial-vision-inference", extras = ["cpu"], marker = "extra == 'cpu'", editable = "packages/inference" },
+    { name = "industrial-vision-inference", extras = ["cuda"], marker = "extra == 'cuda'", editable = "packages/inference" },
+]
+provides-extras = ["cpu", "cuda"]
+
+[[package]]
+name = "industrial-vision-inference"
+version = "0.1.0"
+source = { editable = "packages/inference" }
+dependencies = [
+    { name = "numpy" },
+    { name = "opencv-python-headless" },
+    { name = "pydantic" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "onnxruntime", marker = "extra == 'extra-27-industrial-vision-inference-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+]
+cuda = [
+    { name = "onnxruntime-gpu", marker = "extra == 'extra-27-industrial-vision-inference-cuda' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = "==2.5.5" },
+    { name = "onnxruntime", marker = "extra == 'cpu'", specifier = "==1.32.0" },
+    { name = "onnxruntime-gpu", marker = "extra == 'cuda'", specifier = "==1.32.0" },
+    { name = "opencv-python-headless", specifier = "==5.1.0.95" },
+    { name = "pydantic", specifier = "==2.14.4" },
+]
+provides-extras = ["cpu", "cuda"]
+
+[[package]]
 name = "industrial-vision-mlops"
 version = "0.1.0"
 source = { editable = "." }
@@ -1181,11 +1274,17 @@ dependencies = [
 
 [package.optional-dependencies]
 cpu = [
+    { name = "faster-coco-eval" },
+    { name = "industrial-vision-inference", extra = ["cpu"], marker = "(extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-27-industrial-vision-inference-cpu') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "onnx" },
     { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" } },
     { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" } },
     { name = "ultralytics" },
 ]
 cu126 = [
+    { name = "faster-coco-eval" },
+    { name = "industrial-vision-inference", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "industrial-vision-inference", extra = ["cpu"], marker = "(extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-23-industrial-vision-mlops-cu126' and extra == 'extra-27-industrial-vision-inference-cpu') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
     { name = "onnx" },
     { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" } },
     { name = "torchvision", version = "0.29.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" } },
@@ -1197,7 +1296,7 @@ dev = [
     { name = "marimo" },
     { name = "matplotlib" },
     { name = "mypy" },
-    { name = "opencv-python" },
+    { name = "opencv-python-headless" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "responses" },
@@ -1210,7 +1309,12 @@ dev = [
 requires-dist = [
     { name = "boto3", specifier = "==1.43.117" },
     { name = "dvc", extras = ["s3"], specifier = "==3.67.1" },
+    { name = "faster-coco-eval", marker = "extra == 'cpu'", specifier = "==1.8.1" },
+    { name = "faster-coco-eval", marker = "extra == 'cu126'", specifier = "==1.8.1" },
+    { name = "industrial-vision-inference", extras = ["cpu"], marker = "extra == 'cpu'", editable = "packages/inference" },
+    { name = "industrial-vision-inference", extras = ["cpu"], marker = "extra == 'cu126'", editable = "packages/inference" },
     { name = "mlflow", specifier = "==3.18.0" },
+    { name = "onnx", marker = "extra == 'cpu'", specifier = "==1.23.2" },
     { name = "onnx", marker = "extra == 'cu126'", specifier = "==1.23.2" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pyyaml", specifier = "==6.0.4" },
@@ -1230,7 +1334,7 @@ dev = [
     { name = "marimo", specifier = "==0.26.1" },
     { name = "matplotlib", specifier = "==3.11.2" },
     { name = "mypy", specifier = "==2.4.1" },
-    { name = "opencv-python", specifier = "==5.1.0.95" },
+    { name = "opencv-python-headless", specifier = "==5.1.0.95" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "responses", specifier = "==0.26.3" },
@@ -1238,6 +1342,11 @@ dev = [
     { name = "types-pyyaml", specifier = "==6.0.12.20261206" },
     { name = "types-requests", specifier = "==2.33.0.20261030" },
 ]
+
+[[package]]
+name = "industrial-vision-ui"
+version = "0.1.0"
+source = { editable = "services/ui" }
 
 [[package]]
 name = "iniconfig"
@@ -1762,7 +1871,7 @@ name = "nvidia-cudnn-cu12"
 version = "9.10.2.21"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ba/51/e123d997aa098c61d029f76663dedbfb9bc8dcf8c60cbd6adbe42f76d049/nvidia_cudnn_cu12-9.10.2.21-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:949452be657fa16687d0930933f032835951ef0892b37d2d53824d1a84dc97a8", size = 706758467, upload-time = "2025-06-06T21:54:08.597Z" },
@@ -1773,7 +1882,7 @@ name = "nvidia-cufft-cu12"
 version = "11.3.0.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/8f/16/73727675941ab8e6ffd86ca3a4b7b47065edcca7a997920b831f8147c99d/nvidia_cufft_cu12-11.3.0.4-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:ccba62eb9cef5559abd5e0d54ceed2d9934030f51163df018532142a8ec533e5", size = 200221632, upload-time = "2024-11-20T17:41:32.357Z" },
@@ -1802,9 +1911,9 @@ name = "nvidia-cusolver-cu12"
 version = "11.7.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-cusparse-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-cublas-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-cusparse-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f0/6e/c2cf12c9ff8b872e92b4a5740701e51ff17689c4d726fca91875b07f655d/nvidia_cusolver_cu12-11.7.1.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:e9e49843a7707e42022babb9bcfa33c29857a93b88020c4e4434656a655b698c", size = 158229790, upload-time = "2024-11-20T17:43:43.211Z" },
@@ -1816,7 +1925,7 @@ name = "nvidia-cusparse-cu12"
 version = "12.5.4.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/06/1e/b8b7c2f4099a37b96af5c9bb158632ea9e5d9d27d7391d7eb8fc45236674/nvidia_cusparse_cu12-12.5.4.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7556d9eca156e18184b94947ade0fba5bb47d69cec46bf8660fd2c71a4b48b73", size = 216561367, upload-time = "2024-11-20T17:44:54.824Z" },
@@ -1904,16 +2013,50 @@ wheels = [
 ]
 
 [[package]]
-name = "opencv-python"
+name = "onnxruntime"
+version = "1.32.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "flatbuffers", marker = "extra == 'extra-27-industrial-vision-inference-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "numpy", marker = "extra == 'extra-27-industrial-vision-inference-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "packaging", marker = "extra == 'extra-27-industrial-vision-inference-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "protobuf", marker = "extra == 'extra-27-industrial-vision-inference-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/92/74/1f7c51522822e93aa91f633ebcd75688e2deebeca5901b2e6da8a8c5ad7c/onnxruntime-1.32.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:02ea12a28c069ea8510093d95a7f6ff8126bfd9fc5c0d3381c03b80fb2b424ba", size = 27780404, upload-time = "2026-11-13T11:06:36.602Z" },
+    { url = "https://files.pythonhosted.org/packages/4a/b0/8cc346bc2113c51d185d5f6ecbf8962c28ae2dfbc5461d9d36b79a267c6e/onnxruntime-1.32.0-cp313-cp313t-manylinux_2_28_x86_64.whl", hash = "sha256:926b6a87ffdcef56805b213807c28b97ae53763a630795baee1dfb420c2a5b68", size = 27797958, upload-time = "2026-11-13T11:06:48.981Z" },
+    { url = "https://files.pythonhosted.org/packages/94/b5/cd55e7f1dfcf2e5fbf3a6915a8c6b4cf81df091e81de2db40e58357ffba4/onnxruntime-1.32.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:48b878f9551d465aa79ee94ecaf49a1f6b5d27f2975efa775ded374db14d0af1", size = 27780528, upload-time = "2026-11-13T11:07:03.379Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/db/80ef2ff511eb24c21eebea2649a4d2db611107fb35171bf4fd2515ae1070/onnxruntime-1.32.0-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:b224d11cfaecc95b85bdbd69f1673a984c7879af5823bb3ff377b9cb90b176fc", size = 27798510, upload-time = "2026-11-13T11:07:15.734Z" },
+]
+
+[[package]]
+name = "onnxruntime-gpu"
+version = "1.32.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "flatbuffers", marker = "extra == 'extra-27-industrial-vision-inference-cuda' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "numpy", marker = "extra == 'extra-27-industrial-vision-inference-cuda' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "packaging", marker = "extra == 'extra-27-industrial-vision-inference-cuda' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+    { name = "protobuf", marker = "extra == 'extra-27-industrial-vision-inference-cuda' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a9/b6/759cc7838e5640d30e365e3b8466987172526faabf1779f0bf776f566b1e/onnxruntime_gpu-1.32.0-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:d3cec70e7a7dcfb085e0e6458210211541a33ffbf89c6a6e4e3d6adf7262cd6d", size = 251389345, upload-time = "2026-11-13T10:44:31.448Z" },
+    { url = "https://files.pythonhosted.org/packages/52/49/85757d6bfe0ba4e5e44fbf8b03151d5260a8367197f549fb5976a3367001/onnxruntime_gpu-1.32.0-cp313-cp313t-manylinux_2_28_x86_64.whl", hash = "sha256:bc57d0d375b5b6059fa231ba4df1d7167b6ce6a314cfc27fe80533dc7d45d3cb", size = 251406455, upload-time = "2026-11-13T10:44:41.968Z" },
+    { url = "https://files.pythonhosted.org/packages/3f/dd/96aa2326c63667e65282733ce6fa1206389f9f62a62d19187ffb4523b311/onnxruntime_gpu-1.32.0-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:98a4ec16dd3c39cff09f1fcbc11fe7cd8074d9953ee6ca3827d5c2847c2a92db", size = 251385394, upload-time = "2026-11-13T10:44:55.825Z" },
+    { url = "https://files.pythonhosted.org/packages/f0/3a/bf98cd10a3a07f3e6e6e54385fb39bd73dd319a2572d0b0fe255c41263a2/onnxruntime_gpu-1.32.0-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:b7496b5846acaaad657aae988cdcffc43d77ecff21ac45c3e65415c8182a582f", size = 251406895, upload-time = "2026-11-13T10:45:10.036Z" },
+]
+
+[[package]]
+name = "opencv-python-headless"
 version = "5.1.0.95"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/24/a2/97d6867da049747d3cd39ddddbe31d421eec42a2f4edadd2e20d5a84b1da/opencv_python-5.1.0.95.tar.gz", hash = "sha256:3d4a901a458e9503c92610f237850cfc970c66b3f1cc94f45f2942715280ebab", size = 83412736, upload-time = "2026-11-17T18:18:58.78Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6b/51/33b8c7255f3bdd920d6238aa478faf1e2136d5a51f17d826c13902ca7195/opencv_python_headless-5.1.0.95.tar.gz", hash = "sha256:9002add14b121b9a0d64dcaff48e5cac69a7987efcf2847f7db075c2d3b9633b", size = 83423991, upload-time = "2026-11-17T18:19:14.93Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/69/b5/d55ad2e38fafe028c21639fa750ddcfdee29eaa047c3638e2e71741a6cda/opencv_python-5.1.0.95-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:63ad2b9e34c8ee4acde30fd93a162bc91f53480273f595667fedb5bb65ce6069", size = 72331896, upload-time = "2026-11-17T18:16:37.174Z" },
-    { url = "https://files.pythonhosted.org/packages/f8/a1/c7f78207d0fcc2d655b9a15598d64da14edf0808db2a86df24459d31cc56/opencv_python-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:54e3be8acbda657c51227379a657a706a4e88032ce4a070728a8d6531e7c9ffc", size = 79247133, upload-time = "2026-11-17T18:17:03.743Z" },
+    { url = "https://files.pythonhosted.org/packages/37/63/6f18cf6b25aca818c5432317f9c9db3ee87d9f03d576d1e5953910429be3/opencv_python_headless-5.1.0.95-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:93cc83677f07791a9d3284bb6b9bbf7c2ffcca05aabcee239e68ca4abaf50aa1", size = 57722171, upload-time = "2026-11-17T18:17:22.507Z" },
+    { url = "https://files.pythonhosted.org/packages/c2/be/cdf44e32b580af6c0e8f237665c538e6a5a37872f865e92e08fb854d5fd9/opencv_python_headless-5.1.0.95-cp37-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:7d387d4a64abe0c737440d38b5a90822f9bbcc10c8ce06a35904d6ecf7a2fb30", size = 63704594, upload-time = "2026-11-17T18:17:50.623Z" },
 ]
 
 [[package]]
@@ -2748,13 +2891,13 @@ resolution-markers = [
     "python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "filelock", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "fsspec", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "jinja2", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "networkx", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "setuptools", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "sympy", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "typing-extensions", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
+    { name = "filelock", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "fsspec", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "jinja2", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "networkx", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "setuptools", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "sympy", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "typing-extensions", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:331fa474e26e428e2e6af1143b2fdab19cee492d7d21897b8899ce1c14755662", upload-time = "2026-09-30T19:48:15Z" },
@@ -2774,21 +2917,21 @@ resolution-markers = [
     "python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
-    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvrtc", "nvtx"], marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "filelock", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "fsspec", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "jinja2", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "networkx", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-cudnn-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-cusparselt-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-nccl-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "nvidia-nvshmem-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "setuptools", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "sympy", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "triton", marker = "(python_full_version < '3.15' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126')" },
-    { name = "typing-extensions", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "cuda-bindings", marker = "(python_full_version < '3.15' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "cuda-toolkit", extra = ["cublas", "cudart", "cufft", "cufile", "cupti", "curand", "cusolver", "cusparse", "nvrtc", "nvtx"], marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "filelock", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "fsspec", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "jinja2", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "networkx", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-cudnn-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-cusparselt-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-nccl-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-nvjitlink-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "nvidia-nvshmem-cu12", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "setuptools", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "sympy", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "triton", marker = "(python_full_version < '3.15' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-23-industrial-vision-mlops-cpu' and extra == 'extra-23-industrial-vision-mlops-cu126') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "typing-extensions", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu126/torch-2.14.1%2Bcu126-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:049cc7f36a5bc6f0f9c1e96ed5076f7b634d638a817b00bb1d882f3e172d3147", upload-time = "2026-09-30T20:00:47Z" },
@@ -2808,9 +2951,9 @@ resolution-markers = [
     "python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "numpy", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "pillow", marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
+    { name = "numpy", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "pillow", marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cpu/torchvision-0.29.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:7b27accfa545169ad070efb8a6679b25d63acc8513bbc0c05937c3ce94c13ea5", upload-time = "2026-09-30T15:46:11Z" },
@@ -2830,9 +2973,9 @@ resolution-markers = [
     "python_full_version < '3.14' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "numpy", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "pillow", marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "numpy", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "pillow", marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu126/torchvision-0.29.1%2Bcu126-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:7c4b8fac65ba8b7be1388330cdab2ab04c792e1482f287991a95a14d0ac76fdb", upload-time = "2026-09-30T15:46:22Z" },
@@ -2920,15 +3063,15 @@ dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "nvidia-ml-py" },
-    { name = "opencv-python" },
+    { name = "opencv-python-headless" },
     { name = "pillow" },
     { name = "polars" },
     { name = "psutil" },
     { name = "requests" },
-    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
-    { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "torchvision", version = "0.29.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torchvision", version = "0.29.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torchvision", version = "0.29.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
     { name = "ultralytics-platform" },
     { name = "ultralytics-thop" },
 ]
@@ -2955,8 +3098,8 @@ version = "2.2.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
-    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu'" },
-    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126'" },
+    { name = "torch", version = "2.14.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "extra == 'extra-23-industrial-vision-mlops-cpu' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
+    { name = "torch", version = "2.14.1+cu126", source = { registry = "https://download.pytorch.org/whl/cu126" }, marker = "extra == 'extra-23-industrial-vision-mlops-cu126' or (extra == 'extra-21-industrial-vision-api-cpu' and extra == 'extra-21-industrial-vision-api-cuda') or (extra == 'extra-27-industrial-vision-inference-cpu' and extra == 'extra-27-industrial-vision-inference-cuda')" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/af/36/d7fdbcd8b19a78fc7f8d8c5398af9c7049d3faa1a0a7c08c377f5af2fdfa/ultralytics_thop-2.2.5.tar.gz", hash = "sha256:ad2ed5b829497b541cdf3b1aaa0dc82c468ad5eb77ba8a999f84e31da1b70984", size = 40247, upload-time = "2026-11-04T09:49:45.809Z" }
 wheels = [

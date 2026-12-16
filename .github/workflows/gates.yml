@@ -23,10 +23,10 @@ jobs:
           uv sync --locked --extra cpu
 
       - name: Lint with ruff
-        run: uv run ruff check src/ tests/
+        run: uv run ruff check src/ packages/ services/ tests/
 
       - name: Static typing
-        run: uv run mypy src/ tests/
+        run: uv run mypy src/ packages/ services/ tests/
 
       - name: Unit tests
         run: uv run pytest tests/unit/ --cov=src --cov-branch --cov-fail-under=90 --cov-report=term-missing

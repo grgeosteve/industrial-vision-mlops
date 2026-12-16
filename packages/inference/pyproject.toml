@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=82.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "industrial-vision-inference"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "pydantic==2.14.4",
+    "opencv-python-headless==5.1.0.95"
+]
+
+[project.optional-dependencies]
+cpu = [
+    "onnxruntime==1.32.0"
+]
+
+cuda = [
+    "onnxruntime-gpu==1.32.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

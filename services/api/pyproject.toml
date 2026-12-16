@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=82.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "industrial-vision-api"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "industrial-vision-inference",
+]
+
+[project.optional-dependencies]
+cpu = [
+    "industrial-vision-inference[cpu]",
+]
+cuda = [
+    "industrial-vision-inference[cuda]",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

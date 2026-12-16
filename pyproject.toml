@@ -21,12 +21,17 @@ cpu = [
     "torch==2.14.1+cpu",
     "torchvision==0.29.1+cpu",
     "ultralytics==8.4.230",
+    "onnx==1.23.2",
+    "faster-coco-eval==1.8.1",
+    "industrial-vision-inference[cpu]",
 ]
 cu126 = [
     "torch==2.14.1+cu126",
     "torchvision==0.29.1+cu126",
     "ultralytics==8.4.230",
     "onnx==1.23.2",
+    "faster-coco-eval==1.8.1",
+    "industrial-vision-inference[cpu]",
 ]
 
 [dependency-groups]
@@ -39,7 +44,7 @@ dev = [
     "types-PyYAML==6.0.12.20261206",
     "ruff==0.17.6",
     "marimo==0.26.1",
-    "opencv-python==5.1.0.95",
+    "opencv-python-headless==5.1.0.95",
     "matplotlib==3.11.2",
 ]
 
@@ -50,7 +55,25 @@ conflicts = [
         { extra = "cpu" },
         { extra = "cu126" },
     ],
+    [
+        { package = "industrial-vision-inference", extra = "cpu" },
+        { package = "industrial-vision-inference", extra = "cuda" },
+    ],
+    [
+        { package = "industrial-vision-api", extra = "cpu" },
+        { package = "industrial-vision-api", extra = "cuda" },
+    ],
 ]
+
+override-dependencies = [
+    { package = { name = "ultralytics" }, dependencies = ["opencv-python-headless==5.1.0.95"] },
+]
+exclude-dependencies = [
+    { package = { name = "ultralytics" }, dependencies = ["opencv-python"] },
+]
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
 
 [tool.uv.sources]
 torch = [
@@ -61,6 +84,10 @@ torchvision = [
     { index = "pytorch-cpu", extra = "cpu" },
     { index = "pytorch-cu126", extra = "cu126" },
 ]
+
+industrial-vision-inference = { workspace = true }
+industrial-vision-api = { workspace = true }
+industrial-vision-ui = { workspace = true }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
@@ -103,11 +130,13 @@ allow-magic-value-types = ["str"]
 ]
 
 [tool.ruff.lint.isort]
-known-first-party = ["src"]
+known-first-party = ["src", "inference", "api", "ui"]
 
 [tool.mypy]
 explicit_package_bases = true
 namespace_packages = true
+
+mypy_path = ["packages/inference/src", "services/api/src", "services/ui/src"]
 
 # Strictness Flags
 disallow_untyped_defs = true    # Forces all function to have type hints
@@ -123,5 +152,6 @@ module = [
     "tqdm.*",
     "mlflow.*",
     "ultralytics.*",
+    "faster_coco_eval.*",
 ]
 ignore_missing_imports = true

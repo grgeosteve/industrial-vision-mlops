@@ -17,16 +17,17 @@ cd industrial-vision-mlops
 uv python install
 ```
 
-Sync **one** environment profile from the locked [uv.lock](uv.lock) file (`cpu` and `cu126` extras are mutually exclusive):
+Sync **one** environment profile from the locked [uv.lock](uv.lock) workspace lockfile (`cpu` and `cu126` extras are mutually exclusive, as are `cpu` and `cuda` on `industrial-vision-inference` and `industrial-vision-api`):
 
 | Environment | Command |
 | --- | --- |
 | Data pipeline only | `uv sync --locked --no-dev` |
-| Unit tests, linting, typing, and EDA (CPU, matches CI) | `uv sync --locked --extra cpu` |
+| Unit tests, linting, typing, EDA, and CPU ONNX tools (matches CI) | `uv sync --locked --extra cpu` |
 | GPU training runtime only (CUDA 12.6, no dev/EDA tools) | `uv sync --locked --no-dev --extra cu126` |
 | GPU training (CUDA 12.6), tests, and EDA | `uv sync --locked --extra cu126` |
+| Inference package only (CPU or CUDA 13.0 ONNX Runtime) | `uv sync --locked --no-dev --package industrial-vision-inference --extra cpu` (or `--extra cuda`) |
 
-Run the local pipeline end to end without external credentials. Ingestion and processing work with any of the four profiles above, while training requires `--extra cu126` (GPU) or `--extra cpu` (slow on CPU over the full LOCO split):
+Run the local pipeline end to end without external credentials. Ingestion and processing work with any of the four root profiles above, while training requires `--extra cu126` (GPU) or `--extra cpu` (slow on CPU over the full LOCO split):
 
 ```bash
 uv run python -m src.data.ingest_data --dataset loco --config configs/data_config.yaml
@@ -161,8 +162,8 @@ Each pipeline stage is decoupled behind an abstract contract (`src/handlers/`, `
 CI runs three mandatory gates in [.github/workflows/gates.yml](.github/workflows/gates.yml) on every push and pull request (enforcing 90% branch coverage across `src/`):
 
 ```bash
-uv run ruff check src/ tests/
-uv run mypy src/ tests/
+uv run ruff check src/ packages/ services/ tests/
+uv run mypy src/ packages/ services/ tests/
 uv run pytest tests/unit/ --cov=src --cov-branch --cov-fail-under=90 --cov-report=term-missing
 ```
 
