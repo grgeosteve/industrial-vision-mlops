@@ -116,11 +116,11 @@ sky exec loco-train -d configs/sky_train.yaml "${SECRETS[@]}" --env IMAGE_DIGEST
 
 | Model | mAP50 | mAP50-95 |
 | --- | ---: | ---: |
-| Stage 1: YOLO26s, 640 px, `freeze: 10` | 0.382 | 0.174 |
-| Stage 2: YOLO26s, 1024 px, fine-tuned from Stage 1 | 0.436 | 0.198 |
+| Stage 1: YOLO26s, 640 px, `freeze: 10` | 0.337 | 0.153 |
+| Stage 2: YOLO26s, 1024 px, fine-tuned from Stage 1 | 0.416 | 0.187 |
 | YOLOv4-608 from the LOCO paper | 0.410 | not reported |
 
-Scores are on the official LOCO validation split (subsets 1 and 4, 2,277 images). LOCO has no test set, so `best.pt` is selected and scored on the same split. Per-class scores, metric definitions, and MLflow run IDs are in [RESULTS.md](RESULTS.md).
+Scores are on the official LOCO validation split (subsets 1 and 4, 2,277 images) using YOLO26's native NMS-free head (`nms: false`). LOCO has no test set, so `best.pt` is selected and scored on the same split. Per-class scores, metric definitions, and MLflow run IDs are in [RESULTS.md](RESULTS.md).
 
 ## Configuration
 
