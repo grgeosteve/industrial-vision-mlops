@@ -10,6 +10,7 @@ loco:
     batch: 16
     seed: 13
     max_det: 500
+    nms: false
     optimizer: "AdamW"
     lr0: 0.001
     lrf: 0.01
@@ -25,6 +26,7 @@ loco:
     batch: 32
     seed: 13
     max_det: 500
+    nms: false
     freeze: 10
     optimizer: "AdamW"
     lr0: 0.001
@@ -43,6 +45,7 @@ loco:
     batch: 16
     seed: 13
     max_det: 500
+    nms: false
     optimizer: "AdamW"
     lr0: 0.0003
     lrf: 0.01
