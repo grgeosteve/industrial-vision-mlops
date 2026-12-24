@@ -16,8 +16,8 @@ from mlflow.tracking import MlflowClient
 from src import paths
 from src.models import train as train_module
 from src.models.base_trainer import BaseModelTrainer, EpochCallback, TrainConfigModel, TrainingResult
-from src.models.tracker import MlflowTracker
 from src.models.train import main, train_model
+from src.tracking.tracker import MlflowTracker
 
 ARCHITECTURE = "yolo"
 DATASET_NAME = "loco"

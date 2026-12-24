@@ -21,8 +21,8 @@ from pydantic import ValidationError
 
 from src import paths
 from src.models.base_trainer import BaseModelTrainer, TrainConfigModel, TrainingResult
-from src.models.tracker import ExperimentTracker, MlflowTracker
 from src.models.yolo_trainer import YoloDetectionTrainer
+from src.tracking.tracker import ExperimentTracker, MlflowTracker
 from src.utils import file_ops
 
 _logger = logging.getLogger(__name__)

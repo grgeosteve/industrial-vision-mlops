@@ -6,7 +6,7 @@ from pathlib import Path
 import mlflow
 from mlflow.tracking import MlflowClient
 
-from src.models.tracker import MlflowTracker
+from src.tracking.tracker import MlflowTracker
 
 EXPERIMENT_NAME = "Integration_Test_Experiment"
 RUN_NAME = "pytest_verification"

@@ -10,7 +10,7 @@ import pytest
 from mlflow.tracking import MlflowClient
 
 from src import paths
-from src.models.tracker import MlflowTracker
+from src.tracking.tracker import MlflowTracker
 
 EXPERIMENT_NAME = "loco_smoke"
 RUN_NAME = "smoke"
